@@ -10,6 +10,9 @@
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
 
+  <!-- Supabase JS Client v2 -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
   <!-- Google Fonts: Cormorant Garamond & Manrope -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -1746,6 +1749,21 @@
             </div>
           </div>
 
+          <!-- Supabase Live Cloud Database -->
+          <div class="p-6 rounded-xl bg-[#171A23] border border-white/[0.07] space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 class="text-base font-semibold text-[#F4F1EA]">Supabase Cloud Database</h3>
+                <p class="text-xs text-[#8E929E] mt-1">Live cloud persistence connected to <code class="text-[#C5A989]">rqhietumhzskimplzzxr.supabase.co</code>.</p>
+              </div>
+              <span id="supabase-status-badge" class="px-3 py-1 rounded-full bg-white/[0.07] text-[#A3A5AE] text-[11px] font-medium">Checking connection...</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-3">
+              <button type="button" onclick="syncFromSupabase(true)" class="px-5 py-2.5 rounded-xl bg-[#C5A989] text-[#10131C] text-xs font-semibold hover:opacity-90">Pull Latest from Cloud</button>
+              <button type="button" onclick="pushAllLocalToSupabase(true)" class="px-5 py-2.5 rounded-xl border border-white/[0.12] hover:border-[#C5A989] text-xs text-[#F4F1EA] font-medium transition-colors">Push Local Data to Cloud</button>
+            </div>
+          </div>
+
           <!-- Full Backup & Restore (JSON) -->
           <div class="p-6 rounded-xl bg-[#171A23] border border-white/[0.07] space-y-4">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -2098,6 +2116,385 @@
     function getAllMediaAssets() {
       const uploaded = Array.isArray(state.uploadedMedia) ? state.uploadedMedia : [];
       return [...uploaded, ...COVER_PRESETS];
+    }
+
+    /* ---------------------------------------------------------------------
+       4B. SUPABASE LIVE CLOUD PERSISTENCE ENGINE
+    --------------------------------------------------------------------- */
+    const SUPABASE_URL = 'https://rqhietumhzskimplzzxr.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_MMZrkTloxyWNr0IE2UIJQA_bz_sc47i';
+    const sb = (window.supabase && typeof window.supabase.createClient === 'function')
+      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
+      : null;
+    let sbReady = false;
+    let sbStatusState = { mode: 'checking', label: 'Checking connection...' };
+
+    function setSupabaseStatus(mode, label) {
+      sbStatusState = { mode, label };
+      const el = document.getElementById('supabase-status-badge');
+      if (!el) return;
+      el.textContent = label;
+      el.className = 'px-3 py-1 rounded-full text-[11px] font-medium ' + (
+        mode === 'connected' ? 'bg-emerald-500/15 text-emerald-400' :
+        mode === 'pending' ? 'bg-amber-400/15 text-amber-300' :
+        'bg-white/[0.07] text-[#A3A5AE]'
+      );
+    }
+
+    function toArticleRow(a, status, sortOrder = 0) {
+      return {
+        id: a.id,
+        status: status || a.status || 'Published',
+        title: a.title || '',
+        category: a.category || 'Overthinking',
+        author: a.author || 'Editorial Desk',
+        read_time: a.readTime || '7 min read',
+        date: a.date || '',
+        resonances: Number(a.resonances || 0),
+        image: a.image || COVER_PRESETS[0].url,
+        excerpt: a.excerpt || '',
+        research_note: a.researchNote || '',
+        seo_title: a.seoTitle || '',
+        seo_desc: a.seoDesc || '',
+        content: Array.isArray(a.content) ? a.content : [],
+        sort_order: sortOrder
+      };
+    }
+
+    function fromArticleRow(r) {
+      return {
+        id: r.id,
+        status: r.status || 'Published',
+        title: r.title || '',
+        category: r.category || 'Overthinking',
+        author: r.author || 'Editorial Desk',
+        readTime: r.read_time || '7 min read',
+        date: r.date || '',
+        resonances: Number(r.resonances || 0),
+        image: r.image || COVER_PRESETS[0].url,
+        excerpt: r.excerpt || '',
+        researchNote: r.research_note || '',
+        seoTitle: r.seo_title || '',
+        seoDesc: r.seo_desc || '',
+        content: Array.isArray(r.content) ? r.content : []
+      };
+    }
+
+    function toChapterRow(c, idx) {
+      return {
+        id: c.id || `ch-${idx + 1}`,
+        sort_order: idx,
+        num: c.num || String(idx + 1).padStart(2, '0'),
+        name: c.name || '',
+        mood: c.mood || '',
+        short: c.short || '',
+        research: c.research || '',
+        cover: c.cover || COVER_PRESETS[0].url,
+        object_pos: c.objectPos || 'object-center',
+        updated_at: new Date().toISOString()
+      };
+    }
+
+    function fromChapterRow(r) {
+      return {
+        id: r.id,
+        num: r.num,
+        name: r.name,
+        mood: r.mood,
+        short: r.short,
+        research: r.research || '',
+        cover: r.cover,
+        objectPos: r.object_pos || 'object-center'
+      };
+    }
+
+    async function sbSyncSettings() {
+      if (!sb || !sbReady) return;
+      try {
+        await sb.from('site_settings').upsert({
+          id: 'default',
+          hero_headline: state.heroHeadline,
+          hero_subtext: state.heroSubtext,
+          pinned_article_id: state.pinnedArticleId || null,
+          secret_hash: state.secretHash || 'studio',
+          admin_password: state.adminPassword || 'noentity',
+          page_content: state.pageContent || {},
+          prompt_counts: state.promptCounts || [412, 538, 389, 624],
+          updated_at: new Date().toISOString()
+        });
+      } catch {}
+    }
+
+    async function sbUpsertArticle(a, status = 'Published', sortOrder = 0) {
+      if (!sb || !sbReady || !a) return;
+      try { await sb.from('articles').upsert(toArticleRow(a, status, sortOrder)); } catch {}
+    }
+
+    async function sbDeleteArticle(id) {
+      if (!sb || !sbReady || !id) return;
+      try { await sb.from('articles').delete().eq('id', id); } catch {}
+    }
+
+    async function sbSyncChapters() {
+      if (!sb || !sbReady) return;
+      try {
+        const chapters = getChapters();
+        const rows = chapters.map((c, i) => {
+          if (!c.id) c.id = `ch-${Date.now()}-${i}`;
+          return toChapterRow(c, i);
+        });
+        await sb.from('chapters').upsert(rows);
+        const { data: existing } = await sb.from('chapters').select('id');
+        const keepIds = new Set(rows.map(r => r.id));
+        const toDelete = (existing || []).map(x => x.id).filter(id => !keepIds.has(id));
+        if (toDelete.length > 0) await sb.from('chapters').delete().in('id', toDelete);
+      } catch {}
+    }
+
+    async function sbUpsertSubmission(sub) {
+      if (!sb || !sbReady || !sub) return;
+      try {
+        await sb.from('submissions').upsert({
+          id: sub.id,
+          title: sub.title,
+          category: sub.category,
+          pseudonym: sub.pseudonym || 'Anonymous',
+          email: sub.email || '',
+          body: sub.body || '',
+          date: sub.date || '',
+          status: sub.status || 'Pending'
+        });
+      } catch {}
+    }
+
+    async function sbDeleteSubmission(id) {
+      if (!sb || !sbReady || !id) return;
+      try { await sb.from('submissions').delete().eq('id', id); } catch {}
+    }
+
+    async function sbUpsertMessage(m) {
+      if (!sb || !sbReady || !m) return;
+      try {
+        await sb.from('messages').upsert({
+          id: m.id,
+          name: m.name || 'Anonymous',
+          email: m.email || '',
+          message: m.message || '',
+          date: m.date || '',
+          read: !!m.read
+        });
+      } catch {}
+    }
+
+    async function sbDeleteMessage(id) {
+      if (!sb || !sbReady || !id) return;
+      try { await sb.from('messages').delete().eq('id', id); } catch {}
+    }
+
+    async function sbUpsertSubscriber(s) {
+      if (!sb || !sbReady || !s) return;
+      try {
+        await sb.from('subscribers').upsert({
+          email: s.email,
+          tier: s.tier || 'Early Free',
+          joined_date: s.date || new Date().toISOString().split('T')[0]
+        });
+      } catch {}
+    }
+
+    async function sbDeleteSubscriber(email) {
+      if (!sb || !sbReady || !email) return;
+      try { await sb.from('subscribers').delete().eq('email', email); } catch {}
+    }
+
+    async function sbUpsertNewsletter(n) {
+      if (!sb || !sbReady || !n) return;
+      try {
+        await sb.from('newsletters').upsert({
+          id: n.id,
+          subject: n.subject || '',
+          body: n.body || '',
+          date: n.date || '',
+          status: n.status || 'Draft Ready'
+        });
+      } catch {}
+    }
+
+    async function sbDeleteNewsletter(id) {
+      if (!sb || !sbReady || !id) return;
+      try { await sb.from('newsletters').delete().eq('id', id); } catch {}
+    }
+
+    async function sbUpsertCustomPage(p) {
+      if (!sb || !sbReady || !p) return;
+      try {
+        await sb.from('custom_pages').upsert({
+          id: p.id,
+          title: p.title || '',
+          slug: p.slug || '',
+          eyebrow: p.eyebrow || '',
+          body: p.body || '',
+          show_in_nav: p.showInNav !== false,
+          updated_at: p.updatedAt || ''
+        });
+      } catch {}
+    }
+
+    async function sbDeleteCustomPage(id) {
+      if (!sb || !sbReady || !id) return;
+      try { await sb.from('custom_pages').delete().eq('id', id); } catch {}
+    }
+
+    async function sbUpsertMedia(m) {
+      if (!sb || !sbReady || !m) return;
+      try {
+        await sb.from('uploaded_media').upsert({
+          id: m.id,
+          label: m.label || 'Uploaded Image',
+          url: m.url || '',
+          date: m.date || ''
+        });
+      } catch {}
+    }
+
+    async function sbDeleteMedia(id) {
+      if (!sb || !sbReady || !id) return;
+      try { await sb.from('uploaded_media').delete().eq('id', id); } catch {}
+    }
+
+    async function pushAllLocalToSupabase(showFeedback = false) {
+      if (!sb) {
+        if (showFeedback) showToast('Supabase SDK unavailable offline.');
+        return;
+      }
+      ensureAdminCollections();
+      try {
+        const probe = await sb.from('site_settings').select('id').limit(1);
+        if (probe.error) {
+          sbReady = false;
+          setSupabaseStatus('pending', 'Run SQL schema in Supabase first');
+          if (showFeedback) showToast('Tables not found yet — run supabase-schema.sql in Supabase SQL Editor.');
+          return;
+        }
+        sbReady = true;
+        setSupabaseStatus('connected', 'Connected · Live Cloud Sync');
+
+        const allArticles = [
+          ...state.articles.map((a, i) => toArticleRow(a, 'Published', i)),
+          ...state.drafts.map((d, i) => toArticleRow(d, d.status || 'Draft', i))
+        ];
+        const chRows = getChapters().map((c, i) => {
+          if (!c.id) c.id = `ch-${i + 1}`;
+          return toChapterRow(c, i);
+        });
+
+        await Promise.all([
+          sbSyncSettings(),
+          chRows.length ? sb.from('chapters').upsert(chRows) : Promise.resolve(),
+          allArticles.length ? sb.from('articles').upsert(allArticles) : Promise.resolve(),
+          state.submissions.length ? sb.from('submissions').upsert(state.submissions.map(s => ({
+            id: s.id, title: s.title, category: s.category, pseudonym: s.pseudonym || 'Anonymous',
+            email: s.email || '', body: s.body || '', date: s.date || '', status: s.status || 'Pending'
+          }))) : Promise.resolve(),
+          state.messages.length ? sb.from('messages').upsert(state.messages.map(m => ({
+            id: m.id, name: m.name || 'Anonymous', email: m.email || '',
+            message: m.message || '', date: m.date || '', read: !!m.read
+          }))) : Promise.resolve(),
+          state.subscribers.length ? sb.from('subscribers').upsert(state.subscribers.map(s => ({
+            email: s.email, tier: s.tier || 'Early Free', joined_date: s.date || new Date().toISOString().split('T')[0]
+          }))) : Promise.resolve(),
+          state.newsletters.length ? sb.from('newsletters').upsert(state.newsletters.map(n => ({
+            id: n.id, subject: n.subject || '', body: n.body || '', date: n.date || '', status: n.status || 'Draft Ready'
+          }))) : Promise.resolve(),
+          state.customPages.length ? sb.from('custom_pages').upsert(state.customPages.map(p => ({
+            id: p.id, title: p.title || '', slug: p.slug || '', eyebrow: p.eyebrow || '',
+            body: p.body || '', show_in_nav: p.showInNav !== false, updated_at: p.updatedAt || ''
+          }))) : Promise.resolve(),
+          state.uploadedMedia.length ? sb.from('uploaded_media').upsert(state.uploadedMedia.map(m => ({
+            id: m.id, label: m.label || 'Uploaded Image', url: m.url || '', date: m.date || ''
+          }))) : Promise.resolve()
+        ]);
+        if (showFeedback) showToast('All local data pushed to Supabase cloud!');
+      } catch {
+        if (showFeedback) showToast('Could not reach Supabase — check your network.');
+      }
+    }
+
+    async function syncFromSupabase(showFeedback = false) {
+      if (!sb) {
+        setSupabaseStatus('offline', 'Offline · Local Cache Mode');
+        return;
+      }
+      try {
+        const probe = await sb.from('site_settings').select('*').eq('id', 'default').maybeSingle();
+        if (probe.error) {
+          sbReady = false;
+          setSupabaseStatus('pending', 'Run SQL schema in Supabase first');
+          if (showFeedback) showToast('Tables not created yet — run supabase-schema.sql in Supabase SQL Editor.');
+          return;
+        }
+
+        sbReady = true;
+        setSupabaseStatus('connected', 'Connected · Live Cloud Sync');
+
+        const [chRes, artRes, subRes, msgRes, memRes, nlRes, cpRes, medRes] = await Promise.all([
+          sb.from('chapters').select('*').order('sort_order', { ascending: true }),
+          sb.from('articles').select('*').order('sort_order', { ascending: true }).order('created_at', { ascending: false }),
+          sb.from('submissions').select('*').order('created_at', { ascending: false }),
+          sb.from('messages').select('*').order('created_at', { ascending: false }),
+          sb.from('subscribers').select('*').order('created_at', { ascending: false }),
+          sb.from('newsletters').select('*').order('created_at', { ascending: false }),
+          sb.from('custom_pages').select('*').order('created_at', { ascending: false }),
+          sb.from('uploaded_media').select('*').order('created_at', { ascending: false })
+        ]);
+
+        // Auto-seed Supabase on first connection when cloud database is completely empty
+        const cloudEmpty = !probe.data && (!artRes.data || artRes.data.length === 0) && (!chRes.data || chRes.data.length === 0);
+        if (cloudEmpty) {
+          await pushAllLocalToSupabase(false);
+          if (showFeedback) showToast('Connected & seeded initial NoEntity data to Supabase!');
+          return;
+        }
+
+        if (probe.data) {
+          const s = probe.data;
+          if (s.hero_headline) state.heroHeadline = s.hero_headline;
+          if (s.hero_subtext) state.heroSubtext = s.hero_subtext;
+          state.pinnedArticleId = s.pinned_article_id || null;
+          if (s.secret_hash) state.secretHash = s.secret_hash;
+          if (s.admin_password) state.adminPassword = s.admin_password;
+          if (s.page_content && typeof s.page_content === 'object') state.pageContent = s.page_content;
+          if (Array.isArray(s.prompt_counts) && s.prompt_counts.length === 4) state.promptCounts = s.prompt_counts;
+        }
+        if (Array.isArray(chRes.data) && chRes.data.length > 0) {
+          state.chapters = chRes.data.map(fromChapterRow);
+        }
+        if (Array.isArray(artRes.data) && artRes.data.length > 0) {
+          state.articles = artRes.data.filter(r => (r.status || 'Published') === 'Published').map(fromArticleRow);
+          state.drafts = artRes.data.filter(r => r.status && r.status !== 'Published').map(fromArticleRow);
+        }
+        if (Array.isArray(subRes.data)) state.submissions = subRes.data;
+        if (Array.isArray(msgRes.data)) state.messages = msgRes.data;
+        if (Array.isArray(memRes.data)) {
+          state.subscribers = memRes.data.map(r => ({ email: r.email, date: r.joined_date || '' }));
+        }
+        if (Array.isArray(nlRes.data)) state.newsletters = nlRes.data;
+        if (Array.isArray(cpRes.data)) {
+          state.customPages = cpRes.data.map(r => ({
+            id: r.id, title: r.title, slug: r.slug, eyebrow: r.eyebrow || '',
+            body: r.body || '', showInNav: r.show_in_nav !== false, updatedAt: r.updated_at || ''
+          }));
+        }
+        if (Array.isArray(medRes.data)) state.uploadedMedia = medRes.data;
+
+        saveState();
+        renderAllPublicViews();
+        if (adminUnlocked) refreshAdminData();
+        if (showFeedback) showToast('Synced latest data from Supabase!');
+      } catch {
+        setSupabaseStatus('offline', 'Offline · Local Cache Mode');
+        if (showFeedback) showToast('Offline — using local cache.');
+      }
     }
 
     /* ---------------------------------------------------------------------
@@ -2633,6 +3030,7 @@
       a.resonances = (a.resonances || 0) + 1;
       state.resonatedIds.push(a.id);
       saveState();
+      sbUpsertArticle(a, 'Published');
       updateArticleActionButtons(a);
       showToast('Thank you — you are not the only one.');
     }
@@ -2672,6 +3070,7 @@
       btn.dataset.tapped = '1';
       state.promptCounts[idx] = (state.promptCounts[idx] || 100) + 1;
       saveState();
+      sbSyncSettings();
       const el = document.getElementById(`res-prompt-${idx}`);
       if (el) el.textContent = state.promptCounts[idx];
       btn.classList.add('border-[var(--accent-gold)]');
@@ -2723,7 +3122,7 @@
 
     function handleAnonymousStorySubmit(e) {
       e.preventDefault();
-      state.submissions.unshift({
+      const newSub = {
         id: 'sub-' + Date.now(),
         title: document.getElementById('sub-story-title').value.trim(),
         category: document.getElementById('sub-story-cat').value,
@@ -2732,8 +3131,10 @@
         body: document.getElementById('sub-story-body').value.trim(),
         date: new Date().toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' }),
         status: 'Pending'
-      });
+      };
+      state.submissions.unshift(newSub);
       saveState();
+      sbUpsertSubmission(newSub);
       e.target.reset();
       closeAnonymousShareModal();
       showToast('Submitted privately to the moderation queue. Thank you.');
@@ -2744,7 +3145,7 @@
       const inp = document.getElementById('whisper-input');
       const text = inp.value.trim();
       if (!text) return;
-      state.submissions.unshift({
+      const newWhisper = {
         id: 'sub-' + Date.now(),
         title: `Whisper: ${text.slice(0, 68)}${text.length > 68 ? '...' : ''}`,
         category: 'Unspoken Feelings',
@@ -2753,8 +3154,10 @@
         body: text,
         date: new Date().toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' }),
         status: 'Pending'
-      });
+      };
+      state.submissions.unshift(newWhisper);
       saveState();
+      sbUpsertSubmission(newWhisper);
       inp.value = '';
       showToast('Your anonymous whisper was sent to our private desk.');
     }
@@ -2765,11 +3168,13 @@
       const email = inp.value.trim().toLowerCase();
       if (!email) return;
       if (!state.subscribers.some(s => s.email === email)) {
-        state.subscribers.unshift({ email, date: new Date().toISOString().split('T')[0] });
+        const newMem = { email, date: new Date().toISOString().split('T')[0] };
+        state.subscribers.unshift(newMem);
         saveState();
+        sbUpsertSubscriber(newMem);
       }
       inp.value = '';
-      showToast('Welcome to NoEntity. Saved locally in this prototype.');
+      showToast('Welcome to NoEntity. You are on The Quiet Letter list.');
     }
 
     function handleContactSubmit(e) {
@@ -2779,15 +3184,17 @@
       const email = (document.getElementById('contact-email')?.value || '').trim();
       const message = (document.getElementById('contact-message')?.value || '').trim();
       if (!message) return;
-      state.messages.unshift({
+      const newMsg = {
         id: 'msg-' + Date.now(),
         name,
         email,
         message,
         date: new Date().toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' }),
         read: false
-      });
+      };
+      state.messages.unshift(newMsg);
       saveState();
+      sbUpsertMessage(newMsg);
       e.target.reset();
       showToast('Your message was delivered quietly to our inbox. Thank you.');
     }
@@ -3011,6 +3418,7 @@
 
       const secretInp = document.getElementById('set-secret-hash');
       if (secretInp) secretInp.value = state.secretHash || 'studio';
+      setSupabaseStatus(sbStatusState.mode, sbStatusState.label);
 
       // Overview Recent Posts Table
       const topPosts = [...state.articles].sort((a, b) => (b.resonances || 0) - (a.resonances || 0)).slice(0, 6);
@@ -3142,6 +3550,7 @@
       };
       state.uploadedMedia.unshift(asset);
       saveState();
+      sbUpsertMedia(asset);
       return asset;
     }
 
@@ -3197,6 +3606,7 @@
       ensureAdminCollections();
       state.uploadedMedia = state.uploadedMedia.filter(m => m.id !== id);
       saveState();
+      sbDeleteMedia(id);
       renderCoverPicker();
       renderAdminMedia();
       showToast('Uploaded image removed');
@@ -3305,6 +3715,7 @@
         showToast('Pinned as Homepage Lead Featured Story ★');
       }
       saveState();
+      sbSyncSettings();
       refreshAdminData();
     }
 
@@ -3377,48 +3788,59 @@
       };
 
       let savedPublishedId = null;
+      let savedItemForCloud = null;
+      let deletedOldId = null;
 
       // Remove from old list if moving between Draft/Scheduled and Published
       if (id) {
         if (oldSource === 'draft' && targetStatus === 'Published') {
           state.drafts = state.drafts.filter(x => x.id !== id);
+          deletedOldId = id;
           savedPublishedId = 'art-' + Date.now();
-          state.articles.unshift({
+          savedItemForCloud = {
             id: savedPublishedId,
             date: new Date().toLocaleDateString('en-US', { month: 'long', day: '2-digit', year: 'numeric' }),
             resonances: 1,
             ...payload
-          });
+          };
+          state.articles.unshift(savedItemForCloud);
           showToast('Draft published live to NoEntity!');
         } else if (oldSource === 'published' && targetStatus !== 'Published') {
           state.articles = state.articles.filter(x => x.id !== id);
+          deletedOldId = id;
           if (state.pinnedArticleId === id) state.pinnedArticleId = null;
-          state.drafts.unshift({ id: 'draft-' + Date.now(), date: targetStatus, resonances: 0, ...payload });
+          savedItemForCloud = { id: 'draft-' + Date.now(), date: targetStatus, resonances: 0, ...payload };
+          state.drafts.unshift(savedItemForCloud);
           showToast(`Moved post to ${targetStatus}`);
         } else {
           const list = oldSource === 'draft' ? state.drafts : state.articles;
           const item = list.find(x => x.id === id);
-          if (item) Object.assign(item, payload);
+          if (item) {
+            Object.assign(item, payload);
+            savedItemForCloud = item;
+          }
           if (oldSource === 'published') savedPublishedId = id;
           showToast('Story updated');
         }
       } else {
         if (targetStatus === 'Published') {
           savedPublishedId = 'art-' + Date.now();
-          state.articles.unshift({
+          savedItemForCloud = {
             id: savedPublishedId,
             date: new Date().toLocaleDateString('en-US', { month: 'long', day: '2-digit', year: 'numeric' }),
             resonances: 1,
             ...payload
-          });
+          };
+          state.articles.unshift(savedItemForCloud);
           showToast('New story published live!');
         } else {
-          state.drafts.unshift({
+          savedItemForCloud = {
             id: 'draft-' + Date.now(),
             date: targetStatus === 'Scheduled' ? 'Scheduled' : 'Draft',
             resonances: 0,
             ...payload
-          });
+          };
+          state.drafts.unshift(savedItemForCloud);
           showToast(`Saved to ${targetStatus}`);
         }
       }
@@ -3429,6 +3851,9 @@
       }
 
       saveState();
+      if (deletedOldId) sbDeleteArticle(deletedOldId);
+      if (savedItemForCloud) sbUpsertArticle(savedItemForCloud, targetStatus);
+      sbSyncSettings();
       closeArticleEditor();
       refreshAdminData();
     }
@@ -3440,6 +3865,8 @@
         if (state.pinnedArticleId === id) state.pinnedArticleId = null;
       }
       saveState();
+      sbDeleteArticle(id);
+      sbSyncSettings();
       refreshAdminData();
       showToast('Post deleted');
     }
@@ -3542,7 +3969,7 @@
       if (!sub) return;
       sub.status = 'Approved';
       const paragraphs = sub.body.split(/\n\s*\n/).filter(Boolean);
-      state.articles.unshift({
+      const newArt = {
         id: 'art-' + Date.now(),
         title: sub.title,
         category: sub.category,
@@ -3553,15 +3980,21 @@
         image: COVER_PRESETS[Math.floor(Math.random() * COVER_PRESETS.length)].url,
         excerpt: paragraphs[0].slice(0, 150) + (paragraphs[0].length > 150 ? '...' : ''),
         content: paragraphs
-      });
+      };
+      state.articles.unshift(newArt);
       saveState();
+      sbUpsertSubmission(sub);
+      sbUpsertArticle(newArt, 'Published');
       refreshAdminData();
       showToast('Approved and published to live Stories!');
     }
 
     function rejectSub(id) {
       const sub = state.submissions.find(s => s.id === id);
-      if (sub) sub.status = 'Rejected';
+      if (sub) {
+        sub.status = 'Rejected';
+        sbUpsertSubmission(sub);
+      }
       saveState();
       refreshAdminData();
       showToast('Moved to Rejected');
@@ -3570,6 +4003,7 @@
     function deleteSub(id) {
       state.submissions = state.submissions.filter(s => s.id !== id);
       saveState();
+      sbDeleteSubmission(id);
       refreshAdminData();
       showToast('Permanently deleted');
     }
@@ -3577,14 +4011,16 @@
     function saveNewsletterDraft(e) {
       e.preventDefault();
       ensureAdminCollections();
-      state.newsletters.unshift({
+      const newNl = {
         id: 'nl-' + Date.now(),
         subject: document.getElementById('nl-subject').value.trim(),
         body: document.getElementById('nl-body').value.trim(),
         date: new Date().toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' }),
         status: 'Draft Ready'
-      });
+      };
+      state.newsletters.unshift(newNl);
       saveState();
+      sbUpsertNewsletter(newNl);
       e.target.reset();
       refreshAdminData();
       showToast('Quiet Letter draft saved');
@@ -3593,6 +4029,7 @@
     function deleteNewsletterDraft(id) {
       state.newsletters = state.newsletters.filter(n => n.id !== id);
       saveState();
+      sbDeleteNewsletter(id);
       refreshAdminData();
       showToast('Draft removed');
     }
@@ -3709,6 +4146,7 @@
         state.pageContent[key] = inp.value.trim();
       });
       saveState();
+      sbSyncSettings();
       renderAllPublicViews();
       showToast(`${PUBLIC_PAGE_LABELS[activePublicPageEditor] || 'Page'} updated live!`);
     }
@@ -3724,6 +4162,7 @@
         if (k.startsWith(activePublicPageEditor + '.')) delete state.pageContent[k];
       });
       saveState();
+      sbSyncSettings();
       renderAllPublicViews();
       renderPublicPageEditor(activePublicPageEditor);
       showToast('Restored default copy for this page');
@@ -3794,15 +4233,21 @@
         updatedAt: new Date().toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' })
       };
 
+      let savedCustomPage = null;
       if (id) {
         const existing = state.customPages.find(p => p.id === id);
-        if (existing) Object.assign(existing, payload);
+        if (existing) {
+          Object.assign(existing, payload);
+          savedCustomPage = existing;
+        }
         showToast('Custom page updated');
       } else {
-        state.customPages.unshift({ id: 'cp-' + Date.now(), ...payload });
+        savedCustomPage = { id: 'cp-' + Date.now(), ...payload };
+        state.customPages.unshift(savedCustomPage);
         showToast(`Created #page/${slug}`);
       }
       saveState();
+      if (savedCustomPage) sbUpsertCustomPage(savedCustomPage);
       renderCustomNavigation();
       closeCustomPageEditor();
       renderAdminCustomPages();
@@ -3812,6 +4257,7 @@
       ensureAdminCollections();
       state.customPages = state.customPages.filter(p => p.id !== id);
       saveState();
+      sbDeleteCustomPage(id);
       renderCustomNavigation();
       renderAdminCustomPages();
       showToast('Custom page deleted');
@@ -3904,18 +4350,19 @@
 
       if (idx >= 0 && chapters[idx]) {
         const oldName = chapters[idx].name;
-        chapters[idx] = payload;
+        chapters[idx] = { id: chapters[idx].id || `ch-${idx + 1}`, ...payload };
         if (oldName !== newName) {
-          state.articles.forEach(a => { if (a.category === oldName) a.category = newName; });
-          state.drafts.forEach(d => { if (d.category === oldName) d.category = newName; });
-          state.submissions.forEach(s => { if (s.category === oldName) s.category = newName; });
+          state.articles.forEach(a => { if (a.category === oldName) { a.category = newName; sbUpsertArticle(a, 'Published'); } });
+          state.drafts.forEach(d => { if (d.category === oldName) { d.category = newName; sbUpsertArticle(d, d.status || 'Draft'); } });
+          state.submissions.forEach(s => { if (s.category === oldName) { s.category = newName; sbUpsertSubmission(s); } });
         }
         showToast(`Chapter "${newName}" updated`);
       } else {
-        chapters.push(payload);
+        chapters.push({ id: 'ch-' + Date.now(), ...payload });
         showToast(`Added Chapter ${payload.num}: ${newName}`);
       }
       saveState();
+      sbSyncChapters();
       closeChapterEditor();
       refreshAdminData();
       renderAllPublicViews();
@@ -3930,6 +4377,7 @@
       }
       const removed = chapters.splice(idx, 1)[0];
       saveState();
+      sbSyncChapters();
       refreshAdminData();
       renderAllPublicViews();
       showToast(`Removed chapter "${removed.name}"`);
@@ -3977,6 +4425,7 @@
       if (m) {
         m.read = !m.read;
         saveState();
+        sbUpsertMessage(m);
         refreshAdminData();
         showToast(m.read ? 'Marked as read' : 'Marked as unread');
       }
@@ -3986,6 +4435,7 @@
       ensureAdminCollections();
       state.messages = state.messages.filter(x => x.id !== id);
       saveState();
+      sbDeleteMessage(id);
       refreshAdminData();
       showToast('Message deleted');
     }
@@ -4057,8 +4507,10 @@
       const email = inp.value.trim().toLowerCase();
       if (!email) return;
       if (!state.subscribers.some(s => s.email === email)) {
-        state.subscribers.unshift({ email, date: new Date().toISOString().split('T')[0] });
+        const newMem = { email, date: new Date().toISOString().split('T')[0] };
+        state.subscribers.unshift(newMem);
         saveState();
+        sbUpsertSubscriber(newMem);
         refreshAdminData();
         showToast('Member added');
       }
@@ -4068,6 +4520,7 @@
     function removeSubscriber(email) {
       state.subscribers = state.subscribers.filter(s => s.email !== email);
       saveState();
+      sbDeleteSubscriber(email);
       refreshAdminData();
       showToast('Member removed');
     }
@@ -4176,6 +4629,7 @@
           state = { ...getDefaultState(), ...importedState };
           ensureAdminCollections();
           saveState();
+          pushAllLocalToSupabase(false);
           applyTheme(state.theme);
           renderAllPublicViews();
           refreshAdminData();
@@ -4198,6 +4652,7 @@
       }
       state.secretHash = raw;
       saveState();
+      sbSyncSettings();
       history.replaceState(null, '', `#${raw}`);
       showToast(`Secret studio hash updated to #${raw}`);
     }
@@ -4213,6 +4668,7 @@
       e.preventDefault();
       state.adminPassword = document.getElementById('set-new-pass').value.trim();
       saveState();
+      sbSyncSettings();
       e.target.reset();
       showToast('Studio password updated');
     }
@@ -4222,6 +4678,7 @@
       state = loadState();
       ensureAdminCollections();
       saveState();
+      pushAllLocalToSupabase(false);
       applyTheme(state.theme);
       renderAllPublicViews();
       refreshAdminData();
@@ -4264,6 +4721,7 @@
       initHeroCanvas();
       renderAllPublicViews();
       handleHashRoute();
+      syncFromSupabase(false);
 
       window.addEventListener('hashchange', handleHashRoute);
       window.addEventListener('keydown', e => {
