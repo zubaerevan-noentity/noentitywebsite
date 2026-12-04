@@ -45,5 +45,5 @@ ErrorDocument 404 /404.html
   RewriteRule ^ - [L]
 
   # Known public application routes serve index.html
-  RewriteRule ^(explore|stories(/[^/]+)?|about|subscribe|unsubscribe|contact|privacy|terms|page/[^/]+)/?$ index.html [L]
+  RewriteRule ^(explore|stories(/[^/]+)?|about|about-our-stories|subscribe|unsubscribe|contact|privacy|terms|page/[^/]+)/?$ index.html [L]
 </IfModule>

@@ -78,6 +78,7 @@
       --text-secondary: #A3A5AE;
       --accent-gold: #C5A989;
       --accent-lavender: #9B91B8;
+      --link-accent: #C5A989;
       --border-hairline: rgba(244, 241, 234, 0.09);
       --border-hover: rgba(197, 169, 137, 0.42);
       --glass-nav: rgba(16, 19, 28, 0.82);
@@ -92,6 +93,7 @@
       --text-secondary: #555966;
       --accent-gold: #9E7E58;
       --accent-lavender: #766B94;
+      --link-accent: #7A5C38;
       --border-hairline: rgba(16, 19, 28, 0.10);
       --border-hover: rgba(158, 126, 88, 0.50);
       --glass-nav: rgba(244, 241, 234, 0.86);
@@ -131,6 +133,11 @@
     .text-secondary { color: var(--text-secondary); }
     .text-gold { color: var(--accent-gold); }
     .text-lavender { color: var(--accent-lavender); }
+    .disclosure-link {
+      color: var(--link-accent);
+      font-weight: 500;
+      text-underline-offset: 4px;
+    }
     .border-hairline { border-color: var(--border-hairline); }
 
     .btn-gold {
@@ -538,7 +545,7 @@
             <div class="space-y-3 max-w-2xl">
               <span data-pc="stories.eyebrow" class="text-[11px] uppercase tracking-[0.26em] text-gold">The Archive</span>
               <h1 data-pc="stories.title" class="font-display text-5xl sm:text-6xl font-light text-primary">Things We Rarely Talk About</h1>
-              <p data-pc="stories.intro" data-pc-type="inline" class="text-sm sm:text-base text-secondary">Long-form reflections, lived observations, and quiet research context across chapters of inner life.</p>
+              <p data-pc="stories.intro" data-pc-type="inline" class="text-sm sm:text-base text-secondary">Long-form reflections, observations, and quiet research context across chapters of inner life.</p>
             </div>
             <div class="flex items-center gap-3">
               <button id="bookmarks-filter-btn" onclick="toggleBookmarksFilter()" aria-pressed="false" class="px-4 py-2.5 rounded-full border border-hairline text-xs text-secondary hover:text-primary transition-colors">
@@ -549,10 +556,6 @@
           </div>
 
           <div id="stories-category-bar" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-2" role="group" aria-label="Filter stories by chapter"></div>
-
-          <div id="stories-md-note" class="hidden p-5 rounded-2xl bg-surface/65 border border-hairline text-xs sm:text-sm text-secondary leading-relaxed">
-            <strong class="text-primary font-medium">Note on Maladaptive Daydreaming:</strong> Maladaptive daydreaming is a proposed condition, not yet an official diagnosis in the DSM or ICD, and research is ongoing. Researchers have found it is more common than most people assume; one Israeli study (Soffer-Dudek &amp; Theodor-Katz, 2022, <em>Frontiers in Psychiatry</em>) estimated about 2.5% of the population it studied.
-          </div>
 
           <div id="stories-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-7"></div>
         </div>
@@ -575,10 +578,11 @@
               <span class="opacity-40">·</span>
               <span id="art-date" class="text-secondary"></span>
             </div>
+            <p id="art-type-label" class="hidden text-xs sm:text-sm text-secondary leading-relaxed"></p>
             <h1 id="art-title" class="font-display text-4xl sm:text-6xl font-light text-primary leading-[1.08]"></h1>
             <p id="art-excerpt" class="text-lg sm:text-xl text-secondary font-light leading-relaxed"></p>
-            <div class="flex items-center justify-between pt-4 border-t border-hairline text-xs text-secondary">
-              <span>Written by <strong id="art-author" class="text-primary font-medium"></strong></span>
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-hairline text-xs text-secondary">
+              <span id="art-byline"></span>
               <div class="flex items-center gap-3">
                 <button id="art-bookmark-btn" onclick="toggleArticleBookmark()" class="px-3.5 py-1.5 rounded-full border border-hairline hover:border-[var(--accent-gold)] transition-colors">Save</button>
                 <button onclick="shareCurrentArticle()" class="px-3.5 py-1.5 rounded-full border border-hairline hover:border-[var(--accent-gold)] transition-colors">Share Link</button>
@@ -603,6 +607,12 @@
           <div id="art-md-note" class="hidden p-5 sm:p-6 rounded-2xl bg-surface/50 border border-hairline text-xs text-secondary leading-relaxed">
             <strong class="text-primary font-medium">Note on Maladaptive Daydreaming:</strong> Maladaptive daydreaming is a proposed condition, not yet an official diagnosis in the DSM or ICD, and research is ongoing. Researchers have found it is more common than most people assume; one Israeli study (Soffer-Dudek &amp; Theodor-Katz, 2022, <em>Frontiers in Psychiatry</em>) estimated about 2.5% of the population it studied.
           </div>
+
+          <!-- AI-Assistance Disclosure (Composite stories ONLY) -->
+          <p id="art-ai-disclosure" class="hidden pt-5 border-t border-hairline text-sm text-secondary leading-relaxed">
+            Written with AI assistance and edited by NoEntity.
+            <a href="/about-our-stories" onclick="return routeClick(event, '/about-our-stories')" class="disclosure-link hover:underline ml-1 inline-block">Learn how our stories are made →</a>
+          </p>
 
           <!-- "I feel this too" Resonance Bar -->
           <div class="py-10 border-y border-hairline flex flex-col sm:flex-row items-center justify-between gap-6">
@@ -650,12 +660,73 @@
             </p>
           </div>
 
+          <p class="text-sm text-secondary pt-2 border-t border-hairline">
+            <a href="/about-our-stories" onclick="return routeClick(event, '/about-our-stories')" class="disclosure-link hover:underline">How our stories are made →</a>
+          </p>
+
           <div class="p-8 rounded-3xl bg-surface/65 border border-hairline flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
             <div class="space-y-1">
               <h3 data-pc="about.ctaTitle" class="font-display text-2xl text-primary">Carry a story you’ve never shared?</h3>
               <p data-pc="about.ctaText" class="text-xs text-secondary">Every anonymous submission is read personally before publication.</p>
             </div>
             <button onclick="openAnonymousShareModal()" class="px-6 py-3 rounded-full btn-gold text-xs font-medium whitespace-nowrap">Share Anonymously</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- VIEW 5B: HOW OUR STORIES ARE MADE (/about-our-stories)            -->
+      <!-- ================================================================= -->
+      <section id="view-about-our-stories" class="page-view hidden pt-32 pb-24">
+        <div class="max-w-3xl mx-auto px-5 sm:px-6 space-y-10 text-base sm:text-lg text-secondary font-light leading-[1.9]">
+          <div class="space-y-4 border-b border-hairline pb-8">
+            <span class="text-[11px] uppercase tracking-[0.26em] text-gold">Editorial Transparency</span>
+            <h1 class="font-display text-4xl sm:text-6xl font-light text-primary leading-[1.1]">How our stories are made</h1>
+            <p class="text-base sm:text-lg text-secondary leading-relaxed">
+              NoEntity exists for the things people experience but rarely talk about. Many of the stories here are written to give those experiences words. Here is exactly how they are made.
+            </p>
+          </div>
+
+          <div class="space-y-3">
+            <h2 class="font-display text-2xl sm:text-3xl text-primary font-normal">Where the stories come from</h2>
+            <p>
+              We read published research and the many ways people openly describe their inner lives: overthinking, vivid daydreaming, feeling watched, feeling detached, and more. We look for patterns that appear again and again.
+            </p>
+          </div>
+
+          <div class="space-y-3">
+            <h2 class="font-display text-2xl sm:text-3xl text-primary font-normal">What a &ldquo;composite story&rdquo; means</h2>
+            <p>
+              Most stories on NoEntity are composite stories. A composite story is not one person&rsquo;s diary. It blends patterns that many people describe into a single narrative, so that no real individual can be identified. When a story says &ldquo;I&rdquo;, that voice is written, not reported.
+            </p>
+          </div>
+
+          <div class="space-y-3">
+            <h2 class="font-display text-2xl sm:text-3xl text-primary font-normal">How they are written</h2>
+            <p>
+              We use AI assistance to help draft and shape these stories. Every story is then reviewed and edited by NoEntity before it is published. Each story&rsquo;s research context lists the sources behind it.
+            </p>
+          </div>
+
+          <div class="space-y-3">
+            <h2 class="font-display text-2xl sm:text-3xl text-primary font-normal">What is real, and what is not</h2>
+            <p>
+              The founder&rsquo;s own story is real, and is marked as such. Stories shared by readers are real accounts, marked as shared by a reader. Composite stories are marked as composite. We will never present a composite story as one real person&rsquo;s account.
+            </p>
+          </div>
+
+          <div class="space-y-3">
+            <h2 class="font-display text-2xl sm:text-3xl text-primary font-normal">What NoEntity is not</h2>
+            <p>
+              NoEntity is not therapy, medical advice, or a diagnostic service. If you are struggling or in crisis, please reach out to a qualified professional or a local helpline.
+            </p>
+          </div>
+
+          <div class="space-y-3">
+            <h2 class="font-display text-2xl sm:text-3xl text-primary font-normal">Questions, concerns, or removal requests</h2>
+            <p>
+              Write to <a href="mailto:hello@noentity.com" class="disclosure-link hover:underline">hello@noentity.com</a>. We read every message.
+            </p>
           </div>
         </div>
       </section>
@@ -809,6 +880,8 @@
             <p><strong class="text-primary">11. Age Eligibility:</strong> NoEntity is intended for individuals aged <strong>16 and older</strong>. We do not knowingly collect personal information from anyone under 16. If you believe a younger person has submitted personal data, please contact <a href="mailto:hello@noentity.com" class="text-gold hover:underline">hello@noentity.com</a> so we can delete it promptly.</p>
 
             <p><strong class="text-primary">12. Changes to This Policy:</strong> We may update this Privacy Policy as NoEntity evolves. Updates will be reflected by the “Last updated” date at the top of this page.</p>
+
+            <p><strong class="text-primary">13. Editorial &amp; Composite Stories:</strong> Some stories on NoEntity are composite stories written with AI assistance and edited by NoEntity, and composite stories do not identify real people.</p>
           </div>
         </div>
       </section>
@@ -843,6 +916,8 @@
             <p><strong class="text-primary">9. Third-Party Links &amp; Research Context:</strong> References and external links to psychological studies or third-party websites are provided solely for general literary context. We are not responsible for external websites’ availability or content.</p>
 
             <p><strong class="text-primary">10. Governing Law &amp; Changes:</strong> These Terms are governed by the laws of <strong>[GOVERNING LAW]</strong> in <strong>[COUNTRY]</strong>. We may update these Terms periodically by updating the “Last updated” date above. Questions may be sent to <a href="mailto:hello@noentity.com" class="text-gold hover:underline">hello@noentity.com</a>.</p>
+
+            <p><strong class="text-primary">11. Composite Stories:</strong> Some stories on NoEntity are composite stories written with AI assistance and edited by NoEntity, and composite stories do not identify real people.</p>
           </div>
         </div>
       </section>
@@ -920,6 +995,7 @@
             <div class="text-[10px] uppercase tracking-[0.24em] text-gold font-medium">NoEntity</div>
             <ul id="footer-pages-list" class="space-y-2.5 text-secondary">
               <li><a href="/about" onclick="return routeClick(event, '/about')" class="hover:text-primary transition-colors">About</a></li>
+              <li><a href="/about-our-stories" onclick="return routeClick(event, '/about-our-stories')" class="hover:text-primary transition-colors">How our stories are made</a></li>
               <li><a href="/contact" onclick="return routeClick(event, '/contact')" class="hover:text-primary transition-colors">Contact</a></li>
               <li><a href="/subscribe" onclick="return routeClick(event, '/subscribe')" class="hover:text-primary transition-colors">Join NoEntity</a></li>
             </ul>
@@ -1046,7 +1122,8 @@
       sanitizeExternalUrl,
       escapeHTML,
       escapeAttr,
-      slugify
+      slugify,
+      normalizeStoryType
     } = window.NOENTITY_DATA;
 
     const CFG = window.NOENTITY_CONFIG || {};
@@ -1142,9 +1219,10 @@
       return {
         id: r.id,
         slug: r.slug || slugify(r.title),
+        storyType: normalizeStoryType(r.story_type || r.storyType),
         title: r.title || '',
         category: r.category || 'Overthinking',
-        author: r.author || 'Editorial Desk',
+        author: r.author || 'NoEntity Editorial',
         readTime: r.read_time || '7 min read',
         date: r.date || '',
         resonances: Number(r.resonances || 0),
@@ -1177,7 +1255,7 @@
         const [setRes, chRes, artRes, cpRes] = await Promise.all([
           sb.from('site_settings').select('hero_headline, hero_subtext, pinned_article_id, page_content, prompt_counts').eq('id', 'default').maybeSingle(),
           sb.from('chapters').select('id, sort_order, num, name, mood, short, research, cover, object_pos').order('sort_order', { ascending: true }),
-          sb.from('articles').select('id, slug, status, title, category, author, read_time, date, resonances, image, excerpt, research_note, sources, seo_title, seo_desc, content, sort_order').eq('status', 'Published').order('sort_order', { ascending: true }).order('created_at', { ascending: false }),
+          sb.from('articles').select('id, slug, status, story_type, title, category, author, read_time, date, resonances, image, excerpt, research_note, sources, seo_title, seo_desc, content, sort_order').eq('status', 'Published').order('sort_order', { ascending: true }).order('created_at', { ascending: false }),
           sb.from('custom_pages').select('id, title, slug, eyebrow, body, show_in_nav, updated_at').order('created_at', { ascending: false })
         ]);
 
@@ -1332,6 +1410,17 @@
       explore: { title: 'Explore Experiences — NoEntity.', desc: 'Explore ten quiet chapters of unspoken human inner experience and find words for what you carry.' },
       stories: { title: 'Stories Archive — NoEntity.', desc: 'Long-form literary reflections and quiet research context across chapters of inner life.' },
       about: { title: 'About — NoEntity.', desc: 'Why NoEntity exists: a quiet, non-clinical space for unspoken inner experiences.' },
+      'about-our-stories': {
+        title: 'How our stories are made — NoEntity.',
+        desc: 'How NoEntity creates composite stories from published research and shared experiences with AI assistance, and how founder and reader stories are marked.',
+        jsonLd: {
+          '@context': 'https://schema.org',
+          '@type': 'WebPage',
+          name: 'How our stories are made — NoEntity.',
+          url: `${SITE_URL}/about-our-stories`,
+          description: 'How NoEntity creates composite stories from published research and shared experiences with AI assistance, and how founder and reader stories are marked.'
+        }
+      },
       subscribe: { title: 'The Quiet Letter — NoEntity.', desc: 'Join NoEntity free to receive thoughtful essays and The Quiet Letter from insider@noentity.com.' },
       unsubscribe: { title: 'Unsubscribe — NoEntity.', desc: 'Unsubscribe quietly from The Quiet Letter anytime.' },
       contact: { title: 'Contact — NoEntity.', desc: 'Write quietly to the NoEntity editorial desk at hello@noentity.com.' },
@@ -1344,7 +1433,7 @@
       const hash = window.location.hash.replace(/^#/, '');
       if (hash) {
         if (hash.startsWith('page/')) return '/' + hash;
-        if (['explore', 'stories', 'about', 'subscribe', 'unsubscribe', 'contact', 'privacy', 'terms'].includes(hash)) {
+        if (['explore', 'stories', 'about', 'about-our-stories', 'subscribe', 'unsubscribe', 'contact', 'privacy', 'terms'].includes(hash)) {
           return '/' + hash;
         }
       }
@@ -1458,7 +1547,7 @@
         updateSeoHead({ ...ROUTE_META.unsubscribe, path: '/unsubscribe' });
       } else {
         const slug = cleanPath.slice(1);
-        if (['explore', 'stories', 'about', 'subscribe', 'contact', 'privacy', 'terms'].includes(slug)) {
+        if (['explore', 'stories', 'about', 'about-our-stories', 'subscribe', 'contact', 'privacy', 'terms'].includes(slug)) {
           showView(slug, slug);
           pushBrowserUrl(`/${slug}`, replace);
           updateSeoHead({ ...ROUTE_META[slug], path: `/${slug}` });
@@ -1671,6 +1760,7 @@
           <div class="lg:col-span-5 space-y-4">
             <div class="text-[11px] uppercase tracking-[0.22em] text-gold">${pinned ? '★ Featured · ' : ''}${escapeHTML(lead.category)} · ${escapeHTML(lead.readTime)}</div>
             <h3 class="font-display text-3xl sm:text-4xl text-primary leading-tight group-hover:text-gold transition-colors">${escapeHTML(lead.title)}</h3>
+            ${getStoryCardLabelHTML(lead)}
             <p class="text-sm text-secondary leading-relaxed">${escapeHTML(lead.excerpt)}</p>
             <div class="pt-2 text-xs text-secondary flex items-center justify-between">
               <span>${escapeHTML(lead.date)}</span>
@@ -1683,6 +1773,17 @@
           ${rest.map(a => storyCardHTML(a)).join('')}
         </div>
       `;
+    }
+
+    function getStoryCardLabelHTML(a) {
+      const st = normalizeStoryType(a.storyType);
+      if (st === 'composite') {
+        return `<p class="text-[11px] text-secondary leading-snug">Composite story · inspired by research and experiences many people share</p>`;
+      }
+      if (st === 'reader') {
+        return `<p class="text-[11px] text-secondary leading-snug">Shared by a reader · lightly edited for clarity</p>`;
+      }
+      return '';
     }
 
     function storyCardHTML(a) {
@@ -1701,6 +1802,7 @@
                   <span class="text-secondary">${escapeHTML(a.readTime)}</span>
                 </div>
                 <h3 class="font-display text-2xl text-primary leading-snug group-hover:text-gold transition-colors">${escapeHTML(a.title)}</h3>
+                ${getStoryCardLabelHTML(a)}
                 <p class="text-xs text-secondary leading-relaxed line-clamp-3">${escapeHTML(a.excerpt)}</p>
               </div>
               <div class="pt-3 border-t border-hairline flex items-center justify-between text-[11px] text-secondary">
@@ -1774,11 +1876,6 @@
         }).join('');
       }
 
-      const mdNote = document.getElementById('stories-md-note');
-      if (mdNote) {
-        mdNote.classList.toggle('hidden', showBookmarksOnly || activeCategory !== 'Maladaptive Daydreaming');
-      }
-
       const grid = document.getElementById('stories-grid');
       if (!grid) return;
       const filtered = state.articles.filter(a => {
@@ -1807,12 +1904,35 @@
 
     function renderArticleView(a) {
       currentArticleId = a.id;
+      const st = normalizeStoryType(a.storyType);
       document.getElementById('art-category').textContent = a.category;
       document.getElementById('art-readtime').textContent = a.readTime;
       document.getElementById('art-date').textContent = a.date;
       document.getElementById('art-title').textContent = a.title;
       document.getElementById('art-excerpt').textContent = a.excerpt;
-      document.getElementById('art-author').textContent = a.author;
+
+      const typeLbl = document.getElementById('art-type-label');
+      const bylineEl = document.getElementById('art-byline');
+      if (st === 'composite') {
+        if (typeLbl) {
+          typeLbl.textContent = 'Composite story · inspired by research and experiences many people share';
+          typeLbl.classList.remove('hidden');
+        }
+        if (bylineEl) bylineEl.innerHTML = 'Written by <strong class="text-primary font-medium">NoEntity Editorial</strong>';
+      } else if (st === 'reader') {
+        if (typeLbl) {
+          typeLbl.textContent = 'Shared by a reader · lightly edited for clarity';
+          typeLbl.classList.remove('hidden');
+        }
+        const readerName = (a.author || '').trim() || 'Anonymous';
+        if (bylineEl) bylineEl.innerHTML = `<strong class="text-primary font-medium">${escapeHTML(readerName)}</strong>`;
+      } else {
+        if (typeLbl) {
+          typeLbl.textContent = '';
+          typeLbl.classList.add('hidden');
+        }
+        if (bylineEl) bylineEl.innerHTML = '<strong class="text-primary font-medium">By the founder</strong>';
+      }
 
       const img = document.getElementById('art-image');
       img.removeAttribute('data-tried-fallback');
@@ -1854,6 +1974,11 @@
         mdArtNote.classList.toggle('hidden', a.category !== 'Maladaptive Daydreaming');
       }
 
+      const aiDisclosure = document.getElementById('art-ai-disclosure');
+      if (aiDisclosure) {
+        aiDisclosure.classList.toggle('hidden', st !== 'composite');
+      }
+
       updateArticleActionButtons(a);
 
       const related = state.articles.filter(x => x.id !== a.id && x.category === a.category).slice(0, 2);
@@ -1863,23 +1988,31 @@
       const seoTitle = `${a.seoTitle || a.title} — NoEntity.`;
       const seoDesc = a.seoDesc || a.excerpt;
       const absImg = /^https?:\/\//i.test(a.image) ? a.image : `${SITE_URL}${resolveAssetUrl(a.image)}`;
+      const readerByline = (a.author || '').trim() || 'Anonymous';
+      const articleJsonLd = {
+        '@context': 'https://schema.org',
+        '@type': 'Article',
+        headline: a.seoTitle || a.title,
+        description: seoDesc,
+        image: [absImg],
+        author: st === 'composite'
+          ? { '@type': 'Organization', name: 'NoEntity Editorial', url: `${SITE_URL}/about-our-stories` }
+          : { '@type': 'Person', name: st === 'founder' ? 'Founder of NoEntity' : readerByline },
+        publisher: { '@type': 'Organization', name: 'NoEntity.', url: SITE_URL },
+        mainEntityOfPage: `${SITE_URL}${slugPath}`,
+        articleSection: a.category
+      };
+      if (st === 'composite') {
+        articleJsonLd.genre = 'Composite editorial essay';
+        articleJsonLd.isBasedOn = `${SITE_URL}/about-our-stories`;
+      }
       updateSeoHead({
         title: seoTitle,
         desc: seoDesc,
         path: slugPath,
         type: 'article',
         image: a.image,
-        jsonLd: {
-          '@context': 'https://schema.org',
-          '@type': 'Article',
-          headline: a.seoTitle || a.title,
-          description: seoDesc,
-          image: [absImg],
-          author: { '@type': 'Person', name: a.author || 'NoEntity Editorial' },
-          publisher: { '@type': 'Organization', name: 'NoEntity.', url: SITE_URL },
-          mainEntityOfPage: `${SITE_URL}${slugPath}`,
-          articleSection: a.category
-        }
+        jsonLd: articleJsonLd
       });
     }
 
