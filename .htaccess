@@ -44,6 +44,9 @@ ErrorDocument 404 /404.html
   RewriteCond %{REQUEST_FILENAME} -d
   RewriteRule ^ - [L]
 
-  # Known public application routes serve index.html
-  RewriteRule ^(explore|stories(/[^/]+)?|about|about-our-stories|subscribe|unsubscribe|contact|privacy|terms|page/[^/]+)/?$ index.html [L]
+  # Public pages get server-injected per-route SEO metadata before hydration
+  RewriteRule ^(explore|stories|about|about-our-stories|founders-story|subscribe|unsubscribe|contact|privacy|terms)/?$ seo-router.php [L,QSA]
+
+  # Story & custom sub-routes serve index.html
+  RewriteRule ^(stories/[^/]+|page/[^/]+)/?$ index.html [L]
 </IfModule>
