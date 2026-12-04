@@ -1220,6 +1220,7 @@
         id: r.id,
         slug: r.slug || slugify(r.title),
         storyType: normalizeStoryType(r.story_type || r.storyType),
+        lightlyEdited: Boolean(r.lightly_edited || r.lightlyEdited),
         title: r.title || '',
         category: r.category || 'Overthinking',
         author: r.author || 'NoEntity Editorial',
@@ -1255,7 +1256,7 @@
         const [setRes, chRes, artRes, cpRes] = await Promise.all([
           sb.from('site_settings').select('hero_headline, hero_subtext, pinned_article_id, page_content, prompt_counts').eq('id', 'default').maybeSingle(),
           sb.from('chapters').select('id, sort_order, num, name, mood, short, research, cover, object_pos').order('sort_order', { ascending: true }),
-          sb.from('articles').select('id, slug, status, story_type, title, category, author, read_time, date, resonances, image, excerpt, research_note, sources, seo_title, seo_desc, content, sort_order').eq('status', 'Published').order('sort_order', { ascending: true }).order('created_at', { ascending: false }),
+          sb.from('articles').select('*').eq('status', 'Published').order('sort_order', { ascending: true }).order('created_at', { ascending: false }),
           sb.from('custom_pages').select('id, title, slug, eyebrow, body, show_in_nav, updated_at').order('created_at', { ascending: false })
         ]);
 
@@ -1775,13 +1776,19 @@
       `;
     }
 
+    function getReaderStoryLabel(a) {
+      return a && a.lightlyEdited
+        ? 'Shared by a reader · lightly edited for clarity'
+        : 'Shared by a reader';
+    }
+
     function getStoryCardLabelHTML(a) {
       const st = normalizeStoryType(a.storyType);
       if (st === 'composite') {
         return `<p class="text-[11px] text-secondary leading-snug">Composite story · inspired by research and experiences many people share</p>`;
       }
       if (st === 'reader') {
-        return `<p class="text-[11px] text-secondary leading-snug">Shared by a reader · lightly edited for clarity</p>`;
+        return `<p class="text-[11px] text-secondary leading-snug">${escapeHTML(getReaderStoryLabel(a))}</p>`;
       }
       return '';
     }
@@ -1921,7 +1928,7 @@
         if (bylineEl) bylineEl.innerHTML = 'Written by <strong class="text-primary font-medium">NoEntity Editorial</strong>';
       } else if (st === 'reader') {
         if (typeLbl) {
-          typeLbl.textContent = 'Shared by a reader · lightly edited for clarity';
+          typeLbl.textContent = getReaderStoryLabel(a);
           typeLbl.classList.remove('hidden');
         }
         const readerName = (a.author || '').trim() || 'Anonymous';

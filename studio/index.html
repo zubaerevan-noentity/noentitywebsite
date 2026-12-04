@@ -340,7 +340,7 @@
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div>
               <label for="ed-story-type" class="block text-[11px] uppercase tracking-wider text-[#A3A5AE] mb-1.5">Story Type *</label>
-              <select id="ed-story-type" class="w-full px-4 py-2.5 rounded-xl bg-[#111319] border border-white/[0.09] text-sm text-[#F4F1EA]">
+              <select id="ed-story-type" onchange="toggleLightlyEditedVisibility()" class="w-full px-4 py-2.5 rounded-xl bg-[#111319] border border-white/[0.09] text-sm text-[#F4F1EA]">
                 <option value="composite">Composite (default)</option>
                 <option value="founder">Founder</option>
                 <option value="reader">Reader</option>
@@ -359,6 +359,13 @@
               <input type="text" id="ed-readtime" value="7 min read" class="w-full px-4 py-2.5 rounded-xl bg-[#111319] border border-white/[0.09] text-sm text-[#F4F1EA]" />
             </div>
           </div>
+          <label id="ed-lightly-edited-wrap" class="hidden flex items-start justify-between gap-4 p-4 rounded-xl bg-[#111319] border border-white/[0.08] hover:border-[#C5A989]/40 cursor-pointer transition-colors">
+            <div>
+              <div class="text-xs font-medium text-[#F4F1EA]">Lightly edited for clarity?</div>
+              <div class="text-[11px] text-[#8E929E] mt-0.5">Leave unchecked to show “Shared by a reader”. Check only if you edited the reader’s text.</div>
+            </div>
+            <input type="checkbox" id="ed-lightly-edited" class="w-4 h-4 mt-0.5 accent-[#C5A989] rounded shrink-0" />
+          </label>
           <div>
             <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
               <label class="block text-[11px] uppercase tracking-wider text-[#A3A5AE]">Cover Image (22 Local Assets, Uploaded Media, or URL)</label>
@@ -792,7 +799,7 @@
       <div class="space-y-1">
         <span class="text-[10px] uppercase tracking-[0.22em] text-[#C5A989]">Approve Reader Story</span>
         <h3 id="approve-byline-title" class="font-display text-2xl text-[#F4F1EA]">Set Byline Before Publishing</h3>
-        <p class="text-xs text-[#8E929E]">Story type will be set to <strong class="text-[#F4F1EA]">Reader</strong> (Shared by a reader · lightly edited for clarity).</p>
+        <p class="text-xs text-[#8E929E]">Label: <strong id="approve-label-preview" class="text-[#F4F1EA]">Shared by a reader</strong></p>
       </div>
       <input type="hidden" id="approve-sub-id" />
       <div>
@@ -800,6 +807,13 @@
         <input type="text" id="approve-byline-input" maxlength="80" placeholder="Anonymous" class="w-full px-4 py-2.5 rounded-xl bg-[#111319] border border-white/[0.09] text-sm text-[#F4F1EA] focus:outline-none focus:border-[#C5A989]" />
         <p class="text-[11px] text-[#8E929E] mt-1">Leave blank to publish as “Anonymous”.</p>
       </div>
+      <label class="flex items-start gap-2.5 p-3 rounded-xl bg-[#111319] border border-white/[0.08] cursor-pointer">
+        <input type="checkbox" id="approve-lightly-edited" onchange="updateApproveLabelPreview()" class="w-4 h-4 mt-0.5 accent-[#C5A989] rounded shrink-0" />
+        <span class="text-xs text-[#A3A5AE] leading-relaxed">
+          <strong class="text-[#F4F1EA] block">Lightly edited for clarity?</strong>
+          Only check if you edited the reader’s wording. Leave unchecked if unchanged.
+        </span>
+      </label>
       <div class="flex justify-end gap-2 pt-2">
         <button type="button" onclick="closeApproveBylineModal()" class="px-4 py-2 rounded-xl border border-white/[0.1] text-xs text-[#A3A5AE] hover:text-[#F4F1EA]">Cancel</button>
         <button type="submit" class="px-5 py-2 rounded-xl bg-[#C5A989] text-[#10131C] text-xs font-semibold hover:opacity-90">Publish as Reader Story</button>
@@ -1098,6 +1112,7 @@
         slug: a.slug || slugify(a.title),
         status: status || a.status || 'Published',
         story_type: normalizeStoryType(a.storyType || a.story_type),
+        lightly_edited: Boolean(a.lightlyEdited || a.lightly_edited),
         title: a.title || '',
         category: a.category || 'Overthinking',
         author: a.author || 'NoEntity Editorial',
@@ -1121,6 +1136,7 @@
         slug: r.slug || slugify(r.title),
         status: r.status || 'Published',
         storyType: normalizeStoryType(r.story_type || r.storyType),
+        lightlyEdited: Boolean(r.lightly_edited || r.lightlyEdited),
         title: r.title || '',
         category: r.category || 'Overthinking',
         author: r.author || 'NoEntity Editorial',
@@ -1675,6 +1691,15 @@
       refreshAdminData();
     }
 
+    function toggleLightlyEditedVisibility() {
+      const sel = document.getElementById('ed-story-type');
+      const wrap = document.getElementById('ed-lightly-edited-wrap');
+      const cb = document.getElementById('ed-lightly-edited');
+      const isReader = sel && sel.value === 'reader';
+      if (wrap) wrap.classList.toggle('hidden', !isReader);
+      if (!isReader && cb) cb.checked = false;
+    }
+
     function openArticleEditor(articleId = null, source = 'published') {
       switchAdminTab('articles');
       syncChapterSelects();
@@ -1690,6 +1715,8 @@
         document.getElementById('ed-id').value = a.id;
         document.getElementById('ed-status').value = a.status || 'Published';
         document.getElementById('ed-story-type').value = normalizeStoryType(a.storyType);
+        document.getElementById('ed-lightly-edited').checked = Boolean(a.lightlyEdited);
+        toggleLightlyEditedVisibility();
         document.getElementById('ed-title').value = a.title;
         document.getElementById('ed-category').value = a.category;
         document.getElementById('ed-author').value = a.author;
@@ -1708,6 +1735,8 @@
         form.reset();
         document.getElementById('ed-status').value = 'Published';
         document.getElementById('ed-story-type').value = 'composite';
+        document.getElementById('ed-lightly-edited').checked = false;
+        toggleLightlyEditedVisibility();
         document.getElementById('ed-author').value = 'NoEntity Editorial';
         document.getElementById('ed-readtime').value = '7 min read';
         document.getElementById('ed-image').value = COVER_PRESETS[0].url;
@@ -1744,6 +1773,7 @@
       const title = document.getElementById('ed-title').value.trim();
 
       const storyType = normalizeStoryType(document.getElementById('ed-story-type').value);
+      const lightlyEdited = storyType === 'reader' && Boolean(document.getElementById('ed-lightly-edited')?.checked);
       const rawAuthor = document.getElementById('ed-author').value.trim();
       const defaultAuthor = storyType === 'founder' ? 'The founder' : storyType === 'reader' ? 'Anonymous' : 'NoEntity Editorial';
 
@@ -1751,6 +1781,7 @@
         title,
         slug: slugify(title),
         storyType,
+        lightlyEdited,
         category: document.getElementById('ed-category').value,
         author: rawAuthor || defaultAuthor,
         readTime: document.getElementById('ed-readtime').value.trim() || '7 min read',
@@ -1954,6 +1985,16 @@
       }).join('');
     }
 
+    function updateApproveLabelPreview() {
+      const cb = document.getElementById('approve-lightly-edited');
+      const prev = document.getElementById('approve-label-preview');
+      if (prev) {
+        prev.textContent = cb && cb.checked
+          ? 'Shared by a reader · lightly edited for clarity'
+          : 'Shared by a reader';
+      }
+    }
+
     function approveSub(id) {
       const sub = state.submissions.find(s => s.id === id);
       if (!sub) return;
@@ -1964,6 +2005,8 @@
       }
       document.getElementById('approve-sub-id').value = sub.id;
       document.getElementById('approve-byline-input').value = sub.pseudonym || '';
+      document.getElementById('approve-lightly-edited').checked = false;
+      updateApproveLabelPreview();
       document.getElementById('approve-byline-modal').classList.remove('hidden');
       document.getElementById('approve-byline-input').focus();
     }
@@ -1976,6 +2019,7 @@
       e.preventDefault();
       const id = document.getElementById('approve-sub-id').value;
       const byline = document.getElementById('approve-byline-input').value.trim() || 'Anonymous';
+      const lightlyEdited = Boolean(document.getElementById('approve-lightly-edited')?.checked);
       closeApproveBylineModal();
 
       const sub = state.submissions.find(s => s.id === id);
@@ -1987,6 +2031,7 @@
         slug: slugify(sub.title) + '-' + String(Date.now()).slice(-4),
         status: 'Published',
         storyType: 'reader',
+        lightlyEdited,
         title: sub.title,
         category: sub.category,
         author: byline,
