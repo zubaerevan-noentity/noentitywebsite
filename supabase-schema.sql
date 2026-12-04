@@ -44,6 +44,7 @@ create table if not exists public.articles (
   slug text unique,
   status text not null default 'Published',
   story_type text not null default 'composite' check (story_type in ('composite', 'founder', 'reader')),
+  lightly_edited boolean not null default false,
   title text not null,
   category text not null,
   author text not null default 'NoEntity Editorial',
