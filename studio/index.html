@@ -495,7 +495,7 @@
           </div>
           <div class="p-3.5 rounded-xl bg-[#111319] border border-white/[0.06] text-[11px] text-[#8E929E] space-y-1">
             <div class="text-[#C5A989] font-medium">Automatic Compliance Footer (Appended to Dispatches)</div>
-            <div>Sender: NoEntity · [LEGAL NAME / OWNER] · insider@noentity.com · hello@noentity.com</div>
+            <div>Sender: NoEntity · insider@noentity.com · hello@noentity.com</div>
             <div>Unsubscribe link: https://noentity.com/unsubscribe?email={{email}}&amp;token={{unsubscribe_token}}</div>
           </div>
           <div class="flex items-center justify-between gap-3">
@@ -2076,7 +2076,7 @@
     async function saveNewsletterDraft(e) {
       e.preventDefault();
       const rawBody = document.getElementById('nl-body').value.trim();
-      const complianceFooter = `\n\n---\nYou are receiving The Quiet Letter from NoEntity (insider@noentity.com), operated by [LEGAL NAME / OWNER]. Contact: hello@noentity.com.\nUnsubscribe anytime: https://noentity.com/unsubscribe?email={{email}}&token={{unsubscribe_token}}`;
+      const complianceFooter = `\n\n---\nYou are receiving The Quiet Letter from NoEntity (insider@noentity.com). Contact: hello@noentity.com.\nUnsubscribe anytime: https://noentity.com/unsubscribe?email={{email}}&token={{unsubscribe_token}}`;
       const newNl = {
         id: 'nl-' + Date.now(),
         subject: document.getElementById('nl-subject').value.trim(),
