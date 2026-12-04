@@ -43,9 +43,10 @@ create table if not exists public.articles (
   id text primary key,
   slug text unique,
   status text not null default 'Published',
+  story_type text not null default 'composite' check (story_type in ('composite', 'founder', 'reader')),
   title text not null,
   category text not null,
-  author text not null default 'Editorial Desk',
+  author text not null default 'NoEntity Editorial',
   read_time text not null default '7 min read',
   date text not null,
   resonances integer not null default 0,
@@ -319,3 +320,18 @@ create policy "newsletters_admin_all" on public.newsletters for all to authentic
 
 drop policy if exists "uploaded_media_admin_all" on public.uploaded_media;
 create policy "uploaded_media_admin_all" on public.uploaded_media for all to authenticated using (public.is_admin()) with check (public.is_admin());
+
+-- Least-privilege table & RPC grants
+grant usage on schema public to anon, authenticated;
+grant select on public.site_settings, public.chapters, public.articles, public.custom_pages to anon;
+grant select, insert, update, delete on public.site_settings, public.chapters, public.articles, public.custom_pages to authenticated;
+grant insert on public.submissions, public.messages, public.subscribers, public.resonance_events to anon;
+grant select, insert, update, delete on public.submissions, public.messages, public.subscribers, public.resonance_events to authenticated;
+grant usage, select on all sequences in schema public to anon, authenticated;
+grant select, insert, update, delete on public.newsletters, public.uploaded_media to authenticated;
+grant select on public.admin_users to authenticated;
+grant execute on function public.subscribe_member(text) to anon, authenticated;
+grant execute on function public.unsubscribe_member(text, uuid) to anon, authenticated;
+grant execute on function public.is_admin() to authenticated;
+
+notify pgrst, 'reload schema';

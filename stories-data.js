@@ -27,6 +27,12 @@
       .slice(0, 80);
   }
 
+  function normalizeStoryType(val) {
+    const v = String(val == null ? '' : val).trim().toLowerCase();
+    if (v === 'founder' || v === 'reader') return v;
+    return 'composite';
+  }
+
   function resolveAssetUrl(url) {
     const raw = String(url == null ? '' : url).trim();
     if (!raw) return resolveAssetUrl('images/photo-rain.jpg');
@@ -228,9 +234,10 @@
       id: `story-${idx + 1}`,
       slug: slugify(seed.title),
       status: 'Published',
+      storyType: 'composite',
       title: seed.title,
       category: seed.cat,
-      author: idx % 4 === 0 ? 'NoEntity Editorial' : idx % 4 === 1 ? 'A Quiet Reader' : idx % 4 === 2 ? 'Editorial Desk' : 'Anonymous Contributor',
+      author: 'NoEntity Editorial',
       readTime: `${6 + (idx % 4)} min read`,
       date: `${months[idx % 3]} ${day}, 2026`,
       resonances: 0,
@@ -255,6 +262,7 @@
     sanitizeExternalUrl,
     escapeHTML,
     escapeAttr,
-    slugify
+    slugify,
+    normalizeStoryType
   };
 })(window);
