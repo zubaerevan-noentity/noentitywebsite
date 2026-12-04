@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /studio/
+Disallow: /unsubscribe
+
+Sitemap: https://noentity.com/sitemap.xml

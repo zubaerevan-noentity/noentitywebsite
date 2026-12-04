@@ -1,0 +1,2637 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>NoEntity Studio — Private Editorial Desk</title>
+  <meta name="theme-color" content="#111319" />
+  <link rel="icon" type="image/svg+xml" href="/images/favicon.svg" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Manrope:wght@300;400;500;600&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            serif: ['"Cormorant Garamond"', 'Georgia', 'serif'],
+            sans: ['"Manrope"', 'system-ui', 'sans-serif'],
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #111319;
+      color: #F4F1EA;
+      font-family: 'Manrope', system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .font-display { font-family: 'Cormorant Garamond', Georgia, serif; }
+    .img-fallback-bg { background: linear-gradient(135deg, #191D28 0%, #242938 50%, #10131C 100%); }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-up { animation: fadeUp 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    :focus-visible { outline: 2px solid #C5A989; outline-offset: 2px; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-[#111319] text-[#F4F1EA] selection:bg-[#C5A989]/25">
+
+  <div id="toast-container" aria-live="polite" class="fixed bottom-6 right-6 z-[100] flex flex-col gap-2.5 pointer-events-none"></div>
+
+  <!-- AUTHENTICATION GATE (Supabase Auth) -->
+  <div id="admin-gate" class="flex-1 flex items-center justify-center p-5">
+    <div class="w-full max-w-md bg-[#161922] border border-white/[0.08] rounded-2xl p-8 sm:p-10 space-y-6 shadow-2xl animate-fade-up">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <svg viewBox="0 0 44 28" class="w-7 h-4.5 overflow-visible shrink-0" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <circle cx="16.5" cy="14" r="10.5" stroke="#C5A989" stroke-width="1.3" />
+            <circle cx="27.5" cy="14" r="10.5" stroke="#C5A989" stroke-opacity="0.65" stroke-width="1.3" />
+            <circle cx="22" cy="14" r="2" fill="#C5A989" />
+          </svg>
+          <span class="text-[10px] uppercase tracking-[0.24em] text-[#C5A989]">studio.noentity.com</span>
+        </div>
+        <a href="/" class="text-xs text-[#A3A5AE] hover:text-[#F4F1EA]">← Public Site</a>
+      </div>
+
+      <div>
+        <h1 class="font-display text-3xl text-[#F4F1EA] font-normal">NoEntity Studio</h1>
+        <p class="text-xs text-[#A3A5AE] mt-1.5 leading-relaxed">Sign in with your Supabase Auth administrator account to manage stories, moderate submissions, and edit pages.</p>
+      </div>
+
+      <div id="auth-error-box" class="hidden p-3.5 rounded-xl bg-red-500/10 border border-red-400/30 text-xs text-red-200"></div>
+
+      <form onsubmit="handleAdminLogin(event)" class="space-y-4">
+        <div>
+          <label for="admin-email-input" class="block text-[11px] uppercase tracking-wider text-[#A3A5AE] mb-2">Admin Email</label>
+          <input type="email" id="admin-email-input" required autocomplete="username" placeholder="you@noentity.com" class="w-full px-4 py-3 rounded-xl bg-[#111319] border border-white/[0.09] text-sm text-[#F4F1EA] focus:outline-none focus:border-[#C5A989]" />
+        </div>
+        <div>
+          <label for="admin-pass-input" class="block text-[11px] uppercase tracking-wider text-[#A3A5AE] mb-2">Password</label>
+          <input type="password" id="admin-pass-input" required autocomplete="current-password" placeholder="Enter password" class="w-full px-4 py-3 rounded-xl bg-[#111319] border border-white/[0.09] text-sm text-[#F4F1EA] focus:outline-none focus:border-[#C5A989]" />
+        </div>
+        <button type="submit" id="admin-login-btn" class="w-full py-3.5 rounded-xl bg-[#C5A989] text-[#10131C] text-sm font-semibold hover:opacity-90 transition-opacity">Sign In to Studio</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- AUTHENTICATED WORKSPACE -->
+  <div id="admin-workspace" class="hidden flex-1 flex flex-col lg:flex-row min-h-screen">
+
+    <!-- LEFT SIDEBAR -->
+    <aside class="w-full lg:w-[260px] shrink-0 bg-[#13151C] border-b lg:border-b-0 lg:border-r border-white/[0.07] flex flex-col justify-between select-none">
+      <div>
+        <div class="px-5 h-16 flex items-center justify-between border-b border-white/[0.06]">
+          <button onclick="switchAdminTab('overview')" class="flex items-center gap-2.5 text-left group">
+            <svg viewBox="0 0 44 28" class="w-7 h-5 overflow-visible shrink-0" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <circle cx="16.5" cy="14" r="10.5" stroke="#C5A989" stroke-width="1.35" />
+              <circle cx="27.5" cy="14" r="10.5" stroke="#C5A989" stroke-opacity="0.6" stroke-width="1.35" />
+              <circle cx="22" cy="14" r="2.2" fill="#C5A989" />
+            </svg>
+            <span class="font-display text-xl tracking-wide text-[#F4F1EA] font-medium">No<em class="italic text-[#C5A989] font-normal">Entity.</em></span>
+          </button>
+          <button onclick="switchAdminTab('articles', 'Published'); setTimeout(() => document.getElementById('admin-post-search')?.focus(), 60);" title="Quick Search Posts" aria-label="Quick Search Posts" class="p-2 rounded-lg text-[#A3A5AE] hover:text-[#F4F1EA] hover:bg-white/[0.05] transition-colors">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"/></svg>
+          </button>
+        </div>
+
+        <nav aria-label="Studio navigation" class="p-3 space-y-5 overflow-x-auto lg:overflow-visible">
+          <div class="flex lg:flex-col gap-1">
+            <button onclick="switchAdminTab('overview')" data-atab="overview" class="atab-btn w-full flex items-center gap-3 px-3 py-2 rounded-lg text-[13px] font-medium transition-colors whitespace-nowrap">
+              <svg class="w-4 h-4 opacity-80 shrink-0" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+              <span>Dashboard</span>
+            </button>
+            <a href="/" class="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-[13px] text-[#A3A5AE] hover:text-[#F4F1EA] hover:bg-white/[0.04] transition-colors whitespace-nowrap">
+              <svg class="w-4 h-4 opacity-75 shrink-0" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25"/></svg>
+              <span>View site</span>
+            </a>
+          </div>
+
+          <div class="hidden lg:block space-y-0.5">
+            <div class="flex items-center justify-between px-3 py-2 rounded-lg text-[13px] text-[#A3A5AE] hover:text-[#F4F1EA] hover:bg-white/[0.04] transition-colors">
+              <button onclick="switchAdminTab('articles', 'All')" data-atab="articles" class="atab-btn flex items-center gap-3 flex-1 text-left font-medium">
+                <svg class="w-4 h-4 opacity-80 shrink-0" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931z"/></svg>
+                <span>Posts</span>
+              </button>
+              <button onclick="openArticleEditor()" title="New Story" aria-label="New Story" class="p-1 rounded hover:bg-white/10 text-[#A3A5AE] hover:text-[#F4F1EA]">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
+              </button>
+            </div>
+            <div class="pl-9 pr-2 space-y-0.5 text-[12.5px]">
+              <button onclick="switchAdminTab('articles', 'Draft')" class="w-full flex items-center justify-between px-2.5 py-1.5 rounded-md text-[#8E929E] hover:text-[#F4F1EA] hover:bg-white/[0.04] transition-colors">
+                <span>Drafts</span>
+                <span id="side-drafts-count" class="text-[11px] opacity-70">0</span>
+              </button>
+              <button onclick="switchAdminTab('articles', 'Scheduled')" class="w-full flex items-center justify-between px-2.5 py-1.5 rounded-md text-[#8E929E] hover:text-[#F4F1EA] hover:bg-white/[0.04] transition-colors">
+                <span>Scheduled</span>
+                <span id="side-sched-count" class="text-[11px] opacity-70">0</span>
+              </button>
+              <button onclick="switchAdminTab('articles', 'Published')" class="w-full flex items-center justify-between px-2.5 py-1.5 rounded-md text-[#8E929E] hover:text-[#F4F1EA] hover:bg-white/[0.04] transition-colors">
+                <span>Published</span>
+                <span id="side-pub-count" class="text-[11px] opacity-70">0</span>
+              </button>
+              <button onclick="switchAdminTab('moderation')" data-atab="moderation" class="atab-btn w-full flex items-center justify-between px-2.5 py-1.5 rounded-md text-[#8E929E] hover:text-[#F4F1EA] hover:bg-white/[0.04] transition-colors">
+                <span class="flex items-center gap-2">Pending queue</span>
+                <span class="flex items-center gap-1.5">
+                  <span id="admin-pending-badge" class="text-[11px] font-semibold text-[#F4F1EA]">0</span>
+                  <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+                </span>
+              </button>
+              <button onclick="switchAdminTab('newsletters')" data-atab="newsletters" class="atab-btn w-full flex items-center justify-between px-2.5 py-1.5 rounded-md text-[#8E929E] hover:text-[#F4F1EA] hover:bg-white/[0.04] transition-colors">
+                <span>Newsletters</span>
+                <span class="w-1.5 h-1.5 rounded-full bg-pink-500"></span>
+              </button>
+            </div>
+          </div>
+
+          <div class="flex lg:flex-col gap-1">
+            <button onclick="switchAdminTab('articles', 'Published')" class="lg:hidden px-3 py-2 rounded-lg text-[13px] text-[#A3A5AE] whitespace-nowrap">Posts</button>
+            <button onclick="switchAdminTab('moderation')" class="lg:hidden px-3 py-2 rounded-lg text-[13px] text-[#A3A5AE] whitespace-nowrap">Moderation</button>
+            <button onclick="switchAdminTab('newsletters')" class="lg:hidden px-3 py-2 rounded-lg text-[13px] text-[#A3A5AE] whitespace-nowrap">Newsletters</button>
+            <button onclick="switchAdminTab('pages')" data-atab="pages" class="atab-btn w-full flex items-center gap-3 px-3 py-2 rounded-lg text-[13px] font-medium transition-colors whitespace-nowrap">
+              <svg class="w-4 h-4 opacity-75 shrink-0" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z"/></svg>
+              <span>Pages</span>
+            </button>
+            <button onclick="switchAdminTab('chapters')" data-atab="chapters" class="atab-btn w-full flex items-center gap-3 px-3 py-2 rounded-lg text-[13px] font-medium transition-colors whitespace-nowrap">
+              <svg class="w-4 h-4 opacity-75 shrink-0" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9.568 3H5.25A2.25 2.25 0 003 5.25v4.318c0 .597.237 1.17.659 1.591l9.581 9.581c.699.699 1.78.872 2.607.33a18.095 18.095 0 005.223-5.223c.542-.827.369-1.908-.33-2.607L11.16 3.66A2.25 2.25 0 009.568 3z"/></svg>
+              <span>Chapters</span>
+            </button>
+            <button onclick="switchAdminTab('subscribers')" data-atab="subscribers" class="atab-btn w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-[13px] font-medium transition-colors whitespace-nowrap">
+              <span class="flex items-center gap-3">
+                <svg class="w-4 h-4 opacity-75 shrink-0" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z"/></svg>
+                <span>Members</span>
+              </span>
+              <span id="side-members-pill" class="px-2 py-0.5 rounded-full bg-white/[0.07] text-[11px] text-[#A3A5AE]">0</span>
+            </button>
+            <button onclick="switchAdminTab('inbox')" data-atab="inbox" class="atab-btn w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-[13px] font-medium transition-colors whitespace-nowrap">
+              <span class="flex items-center gap-3">
+                <svg class="w-4 h-4 opacity-75 shrink-0" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 13.5h3.86a2.25 2.25 0 012.012 1.244l.256.512a2.25 2.25 0 002.013 1.244h3.218a2.25 2.25 0 002.013-1.244l.256-.512a2.25 2.25 0 012.013-1.244h3.859m-19.5.338V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18v-4.162c0-.224-.034-.447-.1-.661L19.24 5.338a2.25 2.25 0 00-2.15-1.588H6.911a2.25 2.25 0 00-2.15 1.588L2.35 13.177a2.25 2.25 0 00-.1.661z"/></svg>
+                <span>Inbox</span>
+              </span>
+              <span id="side-inbox-pill" class="px-2 py-0.5 rounded-full bg-white/[0.07] text-[11px] text-[#A3A5AE]">0</span>
+            </button>
+            <button onclick="switchAdminTab('media')" data-atab="media" class="atab-btn w-full flex items-center gap-3 px-3 py-2 rounded-lg text-[13px] font-medium transition-colors whitespace-nowrap">
+              <svg class="w-4 h-4 opacity-75 shrink-0" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5z"/></svg>
+              <span>Media Library</span>
+            </button>
+            <button onclick="switchAdminTab('settings')" data-atab="settings" class="atab-btn lg:hidden px-3 py-2 rounded-lg text-[13px] text-[#A3A5AE] whitespace-nowrap">Settings</button>
+            <button onclick="handleAdminLogout()" class="lg:hidden px-3 py-2 rounded-lg text-[13px] text-[#A3A5AE] hover:text-red-400 whitespace-nowrap">Sign out</button>
+          </div>
+        </nav>
+      </div>
+
+      <div class="hidden lg:flex items-center justify-between px-4 py-3.5 border-t border-white/[0.06]">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-8 h-8 rounded-full bg-gradient-to-br from-[#C5A989] to-[#766B94] flex items-center justify-center text-xs font-semibold text-[#10131C] shrink-0">N</div>
+          <div class="leading-tight min-w-0">
+            <div class="text-xs font-medium text-[#F4F1EA]">Owner Studio</div>
+            <div id="admin-user-email" class="text-[10px] text-[#8E929E] truncate">Authenticated</div>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button onclick="switchAdminTab('settings')" title="Settings" aria-label="Settings" class="p-2 rounded-lg text-[#A3A5AE] hover:text-[#F4F1EA] hover:bg-white/[0.06] transition-colors">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.324.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 011.37.49l1.296 2.247a1.125 1.125 0 01-.26 1.431l-1.003.827c-.293.24-.438.613-.431.992a6.759 6.759 0 010 .255c-.007.378.138.75.43.99l1.005.828c.424.35.534.954.26 1.43l-1.298 2.247a1.125 1.125 0 01-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.57 6.57 0 01-.22.128c-.331.183-.581.495-.644.869l-.213 1.28c-.09.543-.56.941-1.11.941h-2.594c-.55 0-1.02-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 01-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 01-1.369-.49l-1.297-2.247a1.125 1.125 0 01.26-1.431l1.004-.827c.292-.24.437-.613.43-.992a6.932 6.932 0 010-.255c.007-.378-.138-.75-.43-.99l-1.004-.828a1.125 1.125 0 01-.26-1.43l1.297-2.247a1.125 1.125 0 011.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.087.22-.128.332-.183.582-.495.644-.869l.214-1.281z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+          </button>
+          <button onclick="handleAdminLogout()" title="Sign out" aria-label="Sign out" class="p-2 rounded-lg text-[#A3A5AE] hover:text-red-400 hover:bg-white/[0.06] transition-colors">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15M12 9l-3 3m0 0l3 3m-3-3h12.75"/></svg>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAIN WORKSPACE CANVAS -->
+    <main class="flex-1 p-5 sm:p-8 lg:p-10 max-w-6xl w-full overflow-y-auto">
+
+      <!-- 1. DASHBOARD OVERVIEW (Real Database Counts & Empty States Only) -->
+      <section id="atab-overview" class="atab-pane space-y-6 animate-fade-up">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <h1 class="text-2xl sm:text-3xl font-semibold tracking-tight text-[#F4F1EA]">Dashboard</h1>
+          <div class="flex items-center gap-3">
+            <button onclick="switchAdminTab('moderation')" class="text-left flex items-center gap-3 px-4 py-2.5 rounded-xl bg-[#191C24] border border-white/[0.08] hover:border-[#C5A989]/50 transition-colors">
+              <span class="w-8 h-8 rounded-full bg-emerald-500/15 text-emerald-400 flex items-center justify-center text-xs font-bold">✦</span>
+              <span class="leading-tight block">
+                <span id="dash-notif-title" class="block text-xs font-medium text-[#F4F1EA]">0 pending submissions</span>
+                <span class="block text-[11px] text-[#8E929E]">Manual moderation queue</span>
+              </span>
+            </button>
+            <button onclick="openArticleEditor()" class="px-4 py-2.5 rounded-xl bg-[#C5A989] text-[#10131C] text-xs font-semibold hover:opacity-90 whitespace-nowrap">+ New Story</button>
+          </div>
+        </div>
+
+        <!-- Primary KPIs (Strictly Real Database Numbers) -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 bg-[#171A23] border border-white/[0.07] rounded-xl divide-y sm:divide-y-0 sm:divide-x divide-white/[0.06]">
+          <div onclick="switchAdminTab('subscribers')" class="p-6 cursor-pointer hover:bg-white/[0.02] transition-colors">
+            <div class="text-xs font-medium text-[#8E929E]">Quiet Letter members</div>
+            <div class="mt-2 flex items-baseline gap-2.5">
+              <span id="kpi-subscribers" class="text-3xl font-bold tracking-tight text-[#F4F1EA]">0</span>
+              <span class="text-xs text-[#8E929E]">from database</span>
+            </div>
+          </div>
+          <div onclick="switchAdminTab('articles', 'Published')" class="p-6 cursor-pointer hover:bg-white/[0.02] transition-colors">
+            <div class="text-xs font-medium text-[#8E929E]">Published stories</div>
+            <div class="mt-2 flex items-baseline gap-2.5">
+              <span id="kpi-stories" class="text-3xl font-bold tracking-tight text-[#F4F1EA]">0</span>
+              <span id="kpi-chapters-label" class="text-xs font-medium text-[#C5A989]">0 chapters</span>
+            </div>
+          </div>
+          <div class="p-6">
+            <div class="text-xs font-medium text-[#8E929E]">“I feel this too” taps</div>
+            <div class="mt-2 flex items-baseline gap-2.5">
+              <span id="kpi-resonances" class="text-3xl font-bold tracking-tight text-[#F4F1EA]">0</span>
+              <span class="text-xs text-[#8E929E]">story + prompt totals</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Secondary Real-Time Counts -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div onclick="switchAdminTab('moderation')" class="cursor-pointer bg-[#171A23] border border-white/[0.07] hover:border-[#C5A989]/40 rounded-xl p-5">
+            <div class="text-xs text-[#8E929E]">Pending Moderation</div>
+            <div id="kpi-pending" class="text-2xl font-bold text-[#F4F1EA] mt-1">0</div>
+            <div class="text-[11px] text-amber-400 mt-0.5">Nothing publishes automatically</div>
+          </div>
+          <div onclick="switchAdminTab('inbox')" class="cursor-pointer bg-[#171A23] border border-white/[0.07] hover:border-[#C5A989]/40 rounded-xl p-5">
+            <div class="text-xs text-[#8E929E]">Unread Contact Messages</div>
+            <div id="kpi-unread-messages" class="text-2xl font-bold text-[#F4F1EA] mt-1">0</div>
+            <div class="text-[11px] text-[#8E929E] mt-0.5">Private editorial inbox</div>
+          </div>
+          <div onclick="switchAdminTab('newsletters')" class="cursor-pointer bg-[#171A23] border border-white/[0.07] hover:border-[#C5A989]/40 rounded-xl p-5">
+            <div class="text-xs text-[#8E929E]">Quiet Letter Drafts</div>
+            <div id="kpi-newsletters-count" class="text-2xl font-bold text-[#F4F1EA] mt-1">0</div>
+            <div class="text-[11px] text-[#8E929E] mt-0.5">Saved in Supabase</div>
+          </div>
+        </div>
+
+        <!-- Recent Posts & Moderation Activity Table -->
+        <div class="bg-[#171A23] border border-white/[0.07] rounded-xl p-6 space-y-5">
+          <div class="flex items-center gap-6 border-b border-white/[0.06] pb-3 text-sm">
+            <button onclick="switchOverviewTable('posts')" id="ov-tab-posts" class="font-semibold text-[#F4F1EA] pb-1 border-b-2 border-[#C5A989]">Top stories by resonance</button>
+            <button onclick="switchOverviewTable('activity')" id="ov-tab-activity" class="font-medium text-[#8E929E] hover:text-[#F4F1EA] pb-1 border-b-2 border-transparent">Submission activity</button>
+          </div>
+
+          <div id="ov-table-posts" class="overflow-x-auto">
+            <table class="w-full min-w-[520px] text-left border-collapse">
+              <thead>
+                <tr class="text-[10px] uppercase tracking-[0.16em] text-[#787C89] border-b border-white/[0.06]">
+                  <th class="pb-3 font-medium">Title</th>
+                  <th class="pb-3 font-medium">Chapter</th>
+                  <th class="pb-3 font-medium">Resonances</th>
+                  <th class="pb-3 font-medium">Published</th>
+                </tr>
+              </thead>
+              <tbody id="ov-recent-posts-body" class="divide-y divide-white/[0.05] text-sm"></tbody>
+            </table>
+          </div>
+
+          <div id="ov-table-activity" class="hidden space-y-3"></div>
+        </div>
+      </section>
+
+      <!-- 2. POSTS MANAGER -->
+      <section id="atab-articles" class="atab-pane hidden space-y-6 animate-fade-up">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/[0.07] pb-5">
+          <div>
+            <h1 class="text-2xl sm:text-3xl font-semibold text-[#F4F1EA]">Posts</h1>
+            <p class="text-xs text-[#8E929E] mt-1">Write, edit, save drafts, schedule, or publish essays live to NoEntity.com.</p>
+          </div>
+          <button onclick="openArticleEditor()" class="px-5 py-2.5 rounded-xl bg-[#C5A989] text-[#10131C] text-xs font-semibold self-start">+ New Post</button>
+        </div>
+
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="flex flex-wrap gap-1.5">
+            <button onclick="setPostFilter('All')" data-pf="All" class="pf-btn px-3.5 py-1.5 rounded-lg text-xs font-medium border border-white/[0.08]">All</button>
+            <button onclick="setPostFilter('Published')" data-pf="Published" class="pf-btn px-3.5 py-1.5 rounded-lg text-xs font-medium border border-white/[0.08]">Published</button>
+            <button onclick="setPostFilter('Draft')" data-pf="Draft" class="pf-btn px-3.5 py-1.5 rounded-lg text-xs font-medium border border-white/[0.08]">Drafts</button>
+            <button onclick="setPostFilter('Scheduled')" data-pf="Scheduled" class="pf-btn px-3.5 py-1.5 rounded-lg text-xs font-medium border border-white/[0.08]">Scheduled</button>
+          </div>
+          <input type="text" id="admin-post-search" oninput="renderAdminArticles()" placeholder="Search posts..." class="w-full sm:w-64 px-4 py-2 rounded-xl bg-[#171A23] border border-white/[0.08] text-xs text-[#F4F1EA] placeholder:text-[#787C89] focus:outline-none focus:border-[#C5A989]" />
+        </div>
+
+        <form id="article-editor-form" onsubmit="saveAdminArticle(event)" class="hidden p-6 sm:p-8 rounded-2xl bg-[#171A23] border border-[#C5A989]/40 space-y-5">
+          <div class="flex items-center justify-between">
+            <h2 id="editor-form-title" class="font-display text-2xl text-[#F4F1EA]">Write New Story</h2>
+            <button type="button" onclick="closeArticleEditor()" class="text-xs text-[#A3A5AE] hover:text-[#F4F1EA]">Cancel ✕</button>
+          </div>
+          <input type="hidden" id="ed-id" />
+          <input type="hidden" id="ed-source" value="published" />
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div class="sm:col-span-2">
+              <label class="block text-[11px] uppercase tracking-wider text-[#A3A5AE] mb-1.5">Title *</label>
+              <input type="text" id="ed-title" required oninput="updateSeoPreview()" class="w-full px-4 py-2.5 rounded-xl bg-[#111319] border border-white/[0.09] text-sm text-[#F4F1EA] focus:outline-none focus:border-[#C5A989]" />
+            </div>
+            <div>
+              <label class="block text-[11px] uppercase tracking-wider text-[#A3A5AE] mb-1.5">Status *</label>
+              <select id="ed-status" class="w-full px-4 py-2.5 rounded-xl bg-[#111319] border border-white/[0.09] text-sm text-[#F4F1EA]">
+                <option value="Published">Published (Live)</option>
+                <option value="Draft">Save as Draft</option>
+                <option value="Scheduled">Scheduled</option>
+              </select>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <label class="block text-[11px] uppercase tracking-wider text-[#A3A5AE] mb-1.5">Chapter *</label>
+              <select id="ed-category" class="w-full px-4 py-2.5 rounded-xl bg-[#111319] border border-white/[0.09] text-sm text-[#F4F1EA]"></select>
+            </div>
+            <div>
+              <label class="block text-[11px] uppercase tracking-wider text-[#A3A5AE] mb-1.5">Author / Pseudonym</label>
+              <input type="text" id="ed-author" value="Editorial Desk" class="w-full px-4 py-2.5 rounded-xl bg-[#111319] border border-white/[0.09] text-sm text-[#F4F1EA]" />
+            </div>
+            <div>
+              <label class="block text-[11px] uppercase tracking-wider text-[#A3A5AE] mb-1.5">Reading Time</label>
+              <input type="text" id="ed-readtime" value="7 min read" class="w-full px-4 py-2.5 rounded-xl bg-[#111319] border border-white/[0.09] text-sm text-[#F4F1EA]" />
+            </div>
+          </div>
+          <div>
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+              <label class="block text-[11px] uppercase tracking-wider text-[#A3A5AE]">Cover Image (22 Local Assets, Uploaded Media, or URL)</label>
+              <label class="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-white/[0.06] hover:bg-[#C5A989]/20 border border-white/[0.1] hover:border-[#C5A989]/60 text-[11px] text-[#F4F1EA] transition-colors">
+                <svg class="w-3.5 h-3.5 text-[#C5A989]" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5"/></svg>
+                <span>Upload from Device</span>
+                <input type="file" id="ed-image-upload" accept="image/*" class="hidden" onchange="handlePostImageUpload(event)" />
+              </label>
+            </div>
+            <div id="cover-picker-grid" class="grid grid-cols-4 sm:grid-cols-8 gap-2 mb-2.5 max-h-40 overflow-y-auto pr-1"></div>
+            <div class="flex items-center gap-3">
+              <img id="ed-image-preview" src="/images/photo-rain.jpg" alt="Selected cover preview" class="w-12 h-9 rounded-lg object-cover border border-white/[0.1] shrink-0 img-fallback-bg" />
+              <input type="text" id="ed-image" required oninput="updateEditorPreviews()" placeholder="images/photo-rain.jpg or https://..." class="w-full px-4 py-2 rounded-xl bg-[#111319] border border-white/[0.09] text-xs text-[#F4F1EA]" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-[11px] uppercase tracking-wider text-[#A3A5AE] mb-1.5">Short Excerpt *</label>
+            <textarea id="ed-excerpt" rows="2" required oninput="updateSeoPreview()" class="w-full px-4 py-2.5 rounded-xl bg-[#111319] border border-white/[0.09] text-sm text-[#F4F1EA]"></textarea>
+          </div>
+          <div>
+            <label class="block text-[11px] uppercase tracking-wider text-[#A3A5AE] mb-1.5">Full Story Content (Separate paragraphs with blank lines) *</label>
+            <textarea id="ed-content" rows="8" required class="w-full px-4 py-2.5 rounded-xl bg-[#111319] border border-white/[0.09] text-sm text-[#F4F1EA] leading-relaxed"></textarea>
+          </div>
+          <div>
+            <label class="block text-[11px] uppercase tracking-wider text-[#A3A5AE] mb-1.5">Quiet Research Context (Optional)</label>
+            <input type="text" id="ed-research" placeholder="e.g., Informed by Prof. Eli Somer's research..." class="w-full px-4 py-2.5 rounded-xl bg-[#111319] border border-white/[0.09] text-xs text-[#F4F1EA]" />
+          </div>
+          <div>
+            <label class="block text-[11px] uppercase tracking-wider text-[#A3A5AE] mb-1.5">Sources (Optional — one per line: Citation | https://...)</label>
+            <textarea id="ed-sources" rows="2" placeholder="Soffer-Dudek &amp; Theodor-Katz (2022) | https://doi.org/..." class="w-full px-4 py-2.5 rounded-xl bg-[#111319] border border-white/[0.09] text-xs text-[#F4F1EA]"></textarea>
+          </div>
+
+          <label class="flex items-center justify-between gap-4 p-4 rounded-xl bg-[#111319] border border-white/[0.08] hover:border-[#C5A989]/40 cursor-pointer transition-colors">
+            <div>
+              <div class="text-xs font-medium text-[#F4F1EA] flex items-center gap-2">
+                <span class="text-[#C5A989]">★</span>
+                <span>Pin to Home as Lead Featured Story</span>
+              </div>
+              <div class="text-[11px] text-[#8E929E] mt-0.5">Displays this story in the large lead spotlight on the homepage (published posts only).</div>
+            </div>
+            <input type="checkbox" id="ed-pinned" class="w-4 h-4 accent-[#C5A989] rounded shrink-0" />
+          </label>
+
+          <div class="rounded-xl bg-[#111319] border border-white/[0.08] overflow-hidden">
+            <button type="button" onclick="toggleSeoPanel()" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-white/[0.02] transition-colors">
+              <div class="flex items-center gap-2.5">
+                <svg class="w-4 h-4 text-[#C5A989]" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 21a9.004 9.004 0 008.716-6.747M12 21a9.004 9.004 0 01-8.716-6.747M12 21c2.485 0 4.5-4.03 4.5-9S14.485 3 12 3m0 18c-2.485 0-4.5-4.03-4.5-9S9.515 3 12 3m0 0a8.997 8.997 0 017.843 4.582M12 3a8.997 8.997 0 00-7.843 4.582m15.686 0A11.953 11.953 0 0112 10.5c-2.998 0-5.74-1.1-7.843-2.918m15.686 0A8.959 8.959 0 0121 12c0 .778-.099 1.533-.284 2.253m0 0A17.919 17.919 0 0112 16.5c-3.162 0-6.133-.815-8.716-2.247m0 0A9.015 9.015 0 013 12c0-1.605.42-3.113 1.157-4.418"/></svg>
+                <span class="text-xs font-medium text-[#F4F1EA]">SEO &amp; Social Share Preview</span>
+                <span class="text-[10px] px-2 py-0.5 rounded-full bg-white/[0.06] text-[#8E929E]">Facebook · X · Reddit</span>
+              </div>
+              <span id="seo-panel-chevron" class="text-xs text-[#8E929E]">Expand ▾</span>
+            </button>
+            <div id="seo-panel-body" class="hidden px-4 pb-5 pt-2 border-t border-white/[0.06] space-y-4">
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="space-y-3">
+                  <div>
+                    <div class="flex justify-between text-[11px] uppercase tracking-wider text-[#A3A5AE] mb-1">
+                      <label for="ed-seo-title">Meta Title</label>
+                      <span id="seo-title-count" class="text-[10px] text-[#8E929E]">0 / 60</span>
+                    </div>
+                    <input type="text" id="ed-seo-title" oninput="updateSeoPreview()" placeholder="Defaults to story title..." class="w-full px-3.5 py-2 rounded-xl bg-[#171A23] border border-white/[0.09] text-xs text-[#F4F1EA] focus:outline-none focus:border-[#C5A989]" />
+                  </div>
+                  <div>
+                    <div class="flex justify-between text-[11px] uppercase tracking-wider text-[#A3A5AE] mb-1">
+                      <label for="ed-seo-desc">Meta Description</label>
+                      <span id="seo-desc-count" class="text-[10px] text-[#8E929E]">0 / 160</span>
+                    </div>
+                    <textarea id="ed-seo-desc" rows="3" oninput="updateSeoPreview()" placeholder="Defaults to short excerpt..." class="w-full px-3.5 py-2 rounded-xl bg-[#171A23] border border-white/[0.09] text-xs text-[#F4F1EA] focus:outline-none focus:border-[#C5A989]"></textarea>
+                  </div>
+                </div>
+                <div class="space-y-2.5">
+                  <div class="flex items-center justify-between">
+                    <span class="text-[11px] uppercase tracking-wider text-[#A3A5AE]">Live Share Card</span>
+                    <div class="flex gap-1">
+                      <button type="button" onclick="setSeoPlatform('facebook')" data-seop="facebook" class="seop-btn px-2.5 py-1 rounded-md text-[10px] font-medium border border-white/[0.08]">Facebook</button>
+                      <button type="button" onclick="setSeoPlatform('x')" data-seop="x" class="seop-btn px-2.5 py-1 rounded-md text-[10px] font-medium border border-white/[0.08]">X</button>
+                      <button type="button" onclick="setSeoPlatform('reddit')" data-seop="reddit" class="seop-btn px-2.5 py-1 rounded-md text-[10px] font-medium border border-white/[0.08]">Reddit</button>
+                    </div>
+                  </div>
+                  <div id="seo-preview-card" class="rounded-xl overflow-hidden border border-white/[0.1] bg-[#171A23]"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex justify-end gap-3">
+            <button type="button" onclick="closeArticleEditor()" class="px-5 py-2.5 rounded-xl border border-white/[0.1] text-xs text-[#A3A5AE]">Cancel</button>
+            <button type="submit" class="px-7 py-2.5 rounded-xl bg-[#C5A989] text-[#10131C] text-xs font-semibold">Save Post</button>
+          </div>
+        </form>
+
+        <div id="admin-articles-list" class="bg-[#171A23] border border-white/[0.07] rounded-xl divide-y divide-white/[0.06]"></div>
+      </section>
+
+      <!-- 3. MODERATION QUEUE (With Crisis Language Flagging) -->
+      <section id="atab-moderation" class="atab-pane hidden space-y-6 animate-fade-up">
+        <div class="border-b border-white/[0.07] pb-5">
+          <h1 class="text-2xl sm:text-3xl font-semibold text-[#F4F1EA]">Moderation Queue</h1>
+          <p class="text-xs text-[#8E929E] mt-1">No anonymous story or unnamed whisper ever publishes automatically. Submissions with crisis or self-harm language are flagged for careful review.</p>
+        </div>
+        <div class="flex gap-2">
+          <button onclick="setModFilter('Pending')" data-mf="Pending" class="mf-btn px-4 py-2 rounded-lg text-xs font-medium border border-white/[0.08]">Pending</button>
+          <button onclick="setModFilter('Approved')" data-mf="Approved" class="mf-btn px-4 py-2 rounded-lg text-xs font-medium border border-white/[0.08]">Approved</button>
+          <button onclick="setModFilter('Rejected')" data-mf="Rejected" class="mf-btn px-4 py-2 rounded-lg text-xs font-medium border border-white/[0.08]">Rejected</button>
+        </div>
+        <div id="admin-mod-list" class="space-y-4"></div>
+      </section>
+
+      <!-- 4. NEWSLETTERS -->
+      <section id="atab-newsletters" class="atab-pane hidden space-y-6 animate-fade-up">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/[0.07] pb-5">
+          <div>
+            <h1 class="text-2xl sm:text-3xl font-semibold text-[#F4F1EA]">Newsletters · The Quiet Letter</h1>
+            <p class="text-xs text-[#8E929E] mt-1">Compose dispatches from <span class="text-[#C5A989]">insider@noentity.com</span>. Live sending activates once connected to Resend or Brevo (TODO: enable double opt-in confirmation email).</p>
+          </div>
+        </div>
+
+        <form onsubmit="saveNewsletterDraft(event)" class="p-6 rounded-xl bg-[#171A23] border border-white/[0.07] space-y-4">
+          <h3 class="text-sm font-semibold text-[#F4F1EA]">Compose New Dispatch Draft</h3>
+          <div>
+            <label class="block text-[11px] uppercase tracking-wider text-[#8E929E] mb-1.5">Subject Line *</label>
+            <input type="text" id="nl-subject" required placeholder="e.g., Issue II — On quiet rooms and 3 a.m. thoughts" class="w-full px-4 py-2.5 rounded-xl bg-[#111319] border border-white/[0.09] text-sm text-[#F4F1EA] focus:outline-none focus:border-[#C5A989]" />
+          </div>
+          <div>
+            <label class="block text-[11px] uppercase tracking-wider text-[#8E929E] mb-1.5">Letter Body *</label>
+            <textarea id="nl-body" rows="5" required placeholder="Write gently to your readers..." class="w-full px-4 py-2.5 rounded-xl bg-[#111319] border border-white/[0.09] text-sm text-[#F4F1EA] leading-relaxed focus:outline-none focus:border-[#C5A989]"></textarea>
+          </div>
+          <div class="p-3.5 rounded-xl bg-[#111319] border border-white/[0.06] text-[11px] text-[#8E929E] space-y-1">
+            <div class="text-[#C5A989] font-medium">Automatic Compliance Footer (Appended to Dispatches)</div>
+            <div>Sender: NoEntity · [LEGAL NAME / OWNER] · insider@noentity.com · hello@noentity.com</div>
+            <div>Unsubscribe link: https://noentity.com/unsubscribe?email={{email}}&amp;token={{unsubscribe_token}}</div>
+          </div>
+          <div class="flex items-center justify-between gap-3">
+            <span class="text-[11px] text-[#8E929E]">Saved as draft in Supabase (no automated send yet)</span>
+            <button type="submit" class="px-5 py-2.5 rounded-xl bg-[#C5A989] text-[#10131C] text-xs font-semibold">Save Draft</button>
+          </div>
+        </form>
+
+        <div id="admin-newsletters-list" class="space-y-3"></div>
+      </section>
+
+      <!-- 5. PAGES MANAGER -->
+      <section id="atab-pages" class="atab-pane hidden space-y-6 animate-fade-up">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/[0.07] pb-5">
+          <div>
+            <h1 class="text-2xl sm:text-3xl font-semibold text-[#F4F1EA]">Pages</h1>
+            <p class="text-xs text-[#8E929E] mt-1">Edit headings and body text of all public pages without touching code, or create custom pages.</p>
+          </div>
+          <button onclick="openCustomPageEditor()" class="px-5 py-2.5 rounded-xl bg-[#C5A989] text-[#10131C] text-xs font-semibold self-start">+ New Custom Page</button>
+        </div>
+
+        <div class="space-y-4">
+          <div class="flex flex-wrap gap-1.5" id="public-page-tabs">
+            <button type="button" onclick="selectPublicPageEditor('home')" data-ped="home" class="ped-btn px-3.5 py-1.5 rounded-lg text-xs font-medium border border-white/[0.08]">Home</button>
+            <button type="button" onclick="selectPublicPageEditor('explore')" data-ped="explore" class="ped-btn px-3.5 py-1.5 rounded-lg text-xs font-medium border border-white/[0.08]">Explore</button>
+            <button type="button" onclick="selectPublicPageEditor('stories')" data-ped="stories" class="ped-btn px-3.5 py-1.5 rounded-lg text-xs font-medium border border-white/[0.08]">Stories</button>
+            <button type="button" onclick="selectPublicPageEditor('about')" data-ped="about" class="ped-btn px-3.5 py-1.5 rounded-lg text-xs font-medium border border-white/[0.08]">About</button>
+            <button type="button" onclick="selectPublicPageEditor('subscribe')" data-ped="subscribe" class="ped-btn px-3.5 py-1.5 rounded-lg text-xs font-medium border border-white/[0.08]">Subscribe</button>
+            <button type="button" onclick="selectPublicPageEditor('contact')" data-ped="contact" class="ped-btn px-3.5 py-1.5 rounded-lg text-xs font-medium border border-white/[0.08]">Contact</button>
+            <button type="button" onclick="selectPublicPageEditor('privacy')" data-ped="privacy" class="ped-btn px-3.5 py-1.5 rounded-lg text-xs font-medium border border-white/[0.08]">Privacy</button>
+            <button type="button" onclick="selectPublicPageEditor('terms')" data-ped="terms" class="ped-btn px-3.5 py-1.5 rounded-lg text-xs font-medium border border-white/[0.08]">Terms</button>
+          </div>
+
+          <form id="public-page-editor-form" onsubmit="savePublicPageContent(event)" class="p-6 sm:p-8 rounded-xl bg-[#171A23] border border-white/[0.07] space-y-5">
+            <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-white/[0.06]">
+              <div class="flex items-center gap-2.5">
+                <h3 id="public-page-editor-title" class="text-base font-semibold text-[#F4F1EA]">Home Page</h3>
+                <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 text-[10px] uppercase tracking-wider">Live</span>
+              </div>
+              <div class="flex items-center gap-3">
+                <button type="button" onclick="resetCurrentPublicPageDefaults()" class="text-xs text-[#8E929E] hover:text-[#F4F1EA]">Reset defaults</button>
+                <a id="public-page-preview-link" href="/" target="_blank" rel="noopener noreferrer" class="text-xs text-[#C5A989] hover:underline">Preview ↗</a>
+              </div>
+            </div>
+            <div id="public-page-fields" class="space-y-4"></div>
+            <div class="pt-2 flex items-center justify-between gap-3">
+              <span class="text-[11px] text-[#8E929E]">Changes apply immediately on the public site.</span>
+              <button type="submit" class="px-6 py-2.5 rounded-xl bg-[#C5A989] text-[#10131C] text-xs font-semibold">Publish Page Changes</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="space-y-4 pt-2">
+          <div>
+            <h2 class="text-lg font-semibold text-[#F4F1EA]">Custom Pages</h2>
+            <p class="text-xs text-[#8E929E] mt-0.5">Standalone pages accessible via navigation and real URLs (e.g. <code class="text-[#C5A989]">/page/manifesto</code>).</p>
+          </div>
+
+          <form id="custom-page-form" onsubmit="saveCustomPage(event)" class="hidden p-6 sm:p-8 rounded-2xl bg-[#171A23] border border-[#C5A989]/40 space-y-4">
+            <div class="flex items-center justify-between">
+              <h3 id="custom-page-form-title" class="font-display text-2xl text-[#F4F1EA]">Create Custom Page</h3>
+              <button type="button" onclick="closeCustomPageEditor()" class="text-xs text-[#A3A5AE] hover:text-[#F4F1EA]">Cancel ✕</button>
+            </div>
+            <input type="hidden" id="cp-id" />
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-[11px] uppercase tracking-wider text-[#A3A5AE] mb-1.5">Page Title *</label>
+                <input type="text" id="cp-title" required oninput="autoFillCustomSlug()" placeholder="e.g., Editorial Manifesto" class="w-full px-4 py-2.5 rounded-xl bg-[#111319] border border-white/[0.09] text-sm text-[#F4F1EA] focus:outline-none focus:border-[#C5A989]" />
+              </div>
+              <div>
+                <label class="block text-[11px] uppercase tracking-wider text-[#A3A5AE] mb-1.5">URL Slug *</label>
+                <div class="flex items-center rounded-xl bg-[#111319] border border-white/[0.09] focus-within:border-[#C5A989] overflow-hidden">
+                  <span class="px-3 text-xs text-[#8E929E] border-r border-white/[0.07]">/page/</span>
+                  <input type="text" id="cp-slug" required placeholder="manifesto" class="w-full px-3 py-2.5 bg-transparent text-sm text-[#F4F1EA] focus:outline-none" />
+                </div>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-[11px] uppercase tracking-wider text-[#A3A5AE] mb-1.5">Eyebrow Label (Optional)</label>
+                <input type="text" id="cp-eyebrow" placeholder="e.g., Manifesto" class="w-full px-4 py-2.5 rounded-xl bg-[#111319] border border-white/[0.09] text-sm text-[#F4F1EA] focus:outline-none focus:border-[#C5A989]" />
+              </div>
+              <div class="flex items-end pb-1">
+                <label class="flex items-center gap-2.5 text-xs text-[#F4F1EA] cursor-pointer">
+                  <input type="checkbox" id="cp-show-nav" checked class="w-4 h-4 accent-[#C5A989]" />
+                  <span>Show link in navigation &amp; footer</span>
+                </label>
+              </div>
+            </div>
+            <div>
+              <label class="block text-[11px] uppercase tracking-wider text-[#A3A5AE] mb-1.5">Page Content (Separate paragraphs with blank lines) *</label>
+              <textarea id="cp-body" rows="6" required placeholder="Write the page text here..." class="w-full px-4 py-2.5 rounded-xl bg-[#111319] border border-white/[0.09] text-sm text-[#F4F1EA] leading-relaxed focus:outline-none focus:border-[#C5A989]"></textarea>
+            </div>
+            <div class="flex justify-end gap-3">
+              <button type="button" onclick="closeCustomPageEditor()" class="px-5 py-2.5 rounded-xl border border-white/[0.1] text-xs text-[#A3A5AE]">Cancel</button>
+              <button type="submit" class="px-6 py-2.5 rounded-xl bg-[#C5A989] text-[#10131C] text-xs font-semibold">Save Custom Page</button>
+            </div>
+          </form>
+
+          <div id="admin-custom-pages-list" class="bg-[#171A23] border border-white/[0.07] rounded-xl divide-y divide-white/[0.06]"></div>
+        </div>
+      </section>
+
+      <!-- 6. CHAPTERS MANAGER -->
+      <section id="atab-chapters" class="atab-pane hidden space-y-6 animate-fade-up">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/[0.07] pb-5">
+          <div>
+            <h1 class="text-2xl sm:text-3xl font-semibold text-[#F4F1EA]">Chapters &amp; Categories</h1>
+            <p class="text-xs text-[#8E929E] mt-1">Add new chapters or edit existing chapter titles, descriptions, moods, and cover images.</p>
+          </div>
+          <button onclick="openChapterEditor()" class="px-5 py-2.5 rounded-xl bg-[#C5A989] text-[#10131C] text-xs font-semibold self-start">+ New Chapter</button>
+        </div>
+
+        <form id="chapter-editor-form" onsubmit="saveChapter(event)" class="hidden p-6 sm:p-8 rounded-2xl bg-[#171A23] border border-[#C5A989]/40 space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 id="chapter-form-title" class="font-display text-2xl text-[#F4F1EA]">Add New Chapter</h2>
+            <button type="button" onclick="closeChapterEditor()" class="text-xs text-[#A3A5AE] hover:text-[#F4F1EA]">Cancel ✕</button>
+          </div>
+          <input type="hidden" id="ch-index" value="-1" />
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <label class="block text-[11px] uppercase tracking-wider text-[#A3A5AE] mb-1.5">Number</label>
+              <input type="text" id="ch-num" placeholder="11" class="w-full px-4 py-2.5 rounded-xl bg-[#111319] border border-white/[0.09] text-sm text-[#F4F1EA]" />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-[11px] uppercase tracking-wider text-[#A3A5AE] mb-1.5">Chapter Title *</label>
+              <input type="text" id="ch-name" required placeholder="e.g., Quiet Nostalgia" class="w-full px-4 py-2.5 rounded-xl bg-[#111319] border border-white/[0.09] text-sm text-[#F4F1EA] focus:outline-none focus:border-[#C5A989]" />
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-[11px] uppercase tracking-wider text-[#A3A5AE] mb-1.5">Feeling Finder Mood Pill *</label>
+              <input type="text" id="ch-mood" required placeholder="e.g., Homesick for Nowhere" class="w-full px-4 py-2.5 rounded-xl bg-[#111319] border border-white/[0.09] text-sm text-[#F4F1EA] focus:outline-none focus:border-[#C5A989]" />
+            </div>
+            <div>
+              <label class="block text-[11px] uppercase tracking-wider text-[#A3A5AE] mb-1.5">Research Context (Optional)</label>
+              <input type="text" id="ch-research" placeholder="e.g., Informed by studies on reflective nostalgia." class="w-full px-4 py-2.5 rounded-xl bg-[#111319] border border-white/[0.09] text-sm text-[#F4F1EA]" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-[11px] uppercase tracking-wider text-[#A3A5AE] mb-1.5">Chapter Description *</label>
+            <textarea id="ch-short" rows="2" required placeholder="Short literary description shown on Home &amp; Explore..." class="w-full px-4 py-2.5 rounded-xl bg-[#111319] border border-white/[0.09] text-sm text-[#F4F1EA] focus:outline-none focus:border-[#C5A989]"></textarea>
+          </div>
+          <div>
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+              <label class="block text-[11px] uppercase tracking-wider text-[#A3A5AE]">Cover Image *</label>
+              <label class="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-white/[0.06] hover:bg-[#C5A989]/20 border border-white/[0.1] text-[11px] text-[#F4F1EA]">
+                <span>Upload Image</span>
+                <input type="file" id="ch-cover-upload" accept="image/*" class="hidden" onchange="handleChapterImageUpload(event)" />
+              </label>
+            </div>
+            <div id="chapter-cover-picker" class="grid grid-cols-4 sm:grid-cols-8 gap-2 mb-2.5 max-h-32 overflow-y-auto pr-1"></div>
+            <div class="flex items-center gap-3">
+              <img id="ch-cover-preview" src="/images/photo-rain.jpg" alt="Chapter cover preview" class="w-12 h-9 rounded-lg object-cover border border-white/[0.1] shrink-0 img-fallback-bg" />
+              <input type="text" id="ch-cover" required oninput="document.getElementById('ch-cover-preview').src = resolveAssetUrl(this.value)" placeholder="images/photo-rain.jpg or https://..." class="w-full px-4 py-2 rounded-xl bg-[#111319] border border-white/[0.09] text-xs text-[#F4F1EA]" />
+            </div>
+          </div>
+          <div class="flex justify-end gap-3">
+            <button type="button" onclick="closeChapterEditor()" class="px-5 py-2.5 rounded-xl border border-white/[0.1] text-xs text-[#A3A5AE]">Cancel</button>
+            <button type="submit" class="px-6 py-2.5 rounded-xl bg-[#C5A989] text-[#10131C] text-xs font-semibold">Save Chapter</button>
+          </div>
+        </form>
+
+        <div id="admin-chapters-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+      </section>
+
+      <!-- 7. MEMBERS / SUBSCRIBERS -->
+      <section id="atab-subscribers" class="atab-pane hidden space-y-6 animate-fade-up">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/[0.07] pb-5">
+          <div>
+            <h1 class="text-2xl sm:text-3xl font-semibold text-[#F4F1EA]">Members</h1>
+            <p class="text-xs text-[#8E929E] mt-1">Manage Quiet Letter subscribers and export your list anytime.</p>
+          </div>
+          <button onclick="exportSubscribersCSV()" class="px-5 py-2.5 rounded-xl bg-[#C5A989] text-[#10131C] text-xs font-semibold self-start">Export CSV ↓</button>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-3 justify-between">
+          <input type="text" oninput="renderAdminSubscribers(this.value)" placeholder="Search members by email..." class="w-full sm:w-72 px-4 py-2.5 rounded-xl bg-[#171A23] border border-white/[0.08] text-xs text-[#F4F1EA] focus:outline-none focus:border-[#C5A989]" />
+          <form onsubmit="addManualMember(event)" class="flex gap-2">
+            <input type="email" id="manual-member-email" required placeholder="Add email manually..." class="px-4 py-2 rounded-xl bg-[#171A23] border border-white/[0.08] text-xs text-[#F4F1EA] focus:outline-none focus:border-[#C5A989]" />
+            <button type="submit" class="px-4 py-2 rounded-xl border border-white/[0.12] hover:border-[#C5A989] text-xs text-[#F4F1EA] whitespace-nowrap">+ Add Member</button>
+          </form>
+        </div>
+
+        <div class="rounded-xl bg-[#171A23] border border-white/[0.07] overflow-x-auto">
+          <table class="w-full min-w-[460px] text-left border-collapse">
+            <thead>
+              <tr class="border-b border-white/[0.06] text-[10px] uppercase tracking-[0.16em] text-[#787C89]">
+                <th class="py-3.5 px-5">Member</th>
+                <th class="py-3.5 px-5">Tier</th>
+                <th class="py-3.5 px-5">Joined</th>
+                <th class="py-3.5 px-5 text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody id="admin-sub-tbody" class="divide-y divide-white/[0.05] text-sm"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 7B. CONTACT INBOX -->
+      <section id="atab-inbox" class="atab-pane hidden space-y-6 animate-fade-up">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/[0.07] pb-5">
+          <div>
+            <h1 class="text-2xl sm:text-3xl font-semibold text-[#F4F1EA]">Messages &amp; Inbox</h1>
+            <p class="text-xs text-[#8E929E] mt-1">Notes sent through the public Contact page appear here privately.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="setInboxFilter('All')" data-ibf="All" class="ibf-btn px-3.5 py-1.5 rounded-lg text-xs font-medium border border-white/[0.08]">All</button>
+            <button onclick="setInboxFilter('Unread')" data-ibf="Unread" class="ibf-btn px-3.5 py-1.5 rounded-lg text-xs font-medium border border-white/[0.08]">Unread</button>
+            <button onclick="setInboxFilter('Read')" data-ibf="Read" class="ibf-btn px-3.5 py-1.5 rounded-lg text-xs font-medium border border-white/[0.08]">Read</button>
+          </div>
+        </div>
+        <div id="admin-inbox-list" class="space-y-4"></div>
+      </section>
+
+      <!-- 8. MEDIA LIBRARY -->
+      <section id="atab-media" class="atab-pane hidden space-y-6 animate-fade-up">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/[0.07] pb-5">
+          <div>
+            <h1 class="text-2xl sm:text-3xl font-semibold text-[#F4F1EA]">Media Library</h1>
+            <p class="text-xs text-[#8E929E] mt-1">Upload images from your device (saved in Supabase) or use the 22 curated local photos.</p>
+          </div>
+          <label class="cursor-pointer inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#C5A989] text-[#10131C] text-xs font-semibold hover:opacity-90 self-start">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5"/></svg>
+            <span>Upload Image</span>
+            <input type="file" id="media-lib-upload" accept="image/*" multiple class="hidden" onchange="handleMediaLibraryUpload(event)" />
+          </label>
+        </div>
+        <div id="admin-uploaded-media-wrap" class="hidden space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs uppercase tracking-[0.18em] text-[#C5A989] font-medium">Uploaded from Device</h2>
+            <span id="uploaded-media-count" class="text-[11px] text-[#8E929E]">0 images</span>
+          </div>
+          <div id="admin-uploaded-media-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4"></div>
+        </div>
+        <div class="space-y-3">
+          <h2 class="text-xs uppercase tracking-[0.18em] text-[#8E929E] font-medium">Curated Local Assets (22)</h2>
+          <div id="admin-media-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4"></div>
+        </div>
+      </section>
+
+      <!-- 9. SETTINGS -->
+      <section id="atab-settings" class="atab-pane hidden space-y-6 animate-fade-up">
+        <div class="border-b border-white/[0.07] pb-5">
+          <h1 class="text-2xl sm:text-3xl font-semibold text-[#F4F1EA]">Settings</h1>
+          <p class="text-xs text-[#8E929E] mt-1">Supabase Auth password, database sync, secret-free backups, and domain emails.</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <form onsubmit="saveNewAuthPassword(event)" class="p-6 rounded-xl bg-[#171A23] border border-white/[0.07] space-y-4">
+            <h3 class="text-base font-semibold text-[#F4F1EA]">Update Admin Auth Password</h3>
+            <p class="text-xs text-[#8E929E]">Updates the password for your signed-in Supabase Auth admin user.</p>
+            <input type="password" id="set-new-pass" required minlength="8" autocomplete="new-password" placeholder="New password (min 8 characters)" class="w-full px-4 py-2.5 rounded-xl bg-[#111319] border border-white/[0.09] text-sm text-[#F4F1EA]" />
+            <button type="submit" class="px-5 py-2.5 rounded-xl bg-[#C5A989] text-[#10131C] text-xs font-semibold">Update Password</button>
+          </form>
+
+          <div class="p-6 rounded-xl bg-[#171A23] border border-white/[0.07] space-y-3">
+            <h3 class="text-base font-semibold text-[#F4F1EA]">Connected Domain Emails</h3>
+            <div class="text-xs text-[#A3A5AE] space-y-2">
+              <div class="flex justify-between py-1.5 border-b border-white/[0.06]"><span>General &amp; Privacy</span><span class="text-[#C5A989]">hello@noentity.com</span></div>
+              <div class="flex justify-between py-1.5"><span>The Quiet Letter</span><span class="text-[#C5A989]">insider@noentity.com</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="p-6 rounded-xl bg-[#171A23] border border-white/[0.07] space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 class="text-base font-semibold text-[#F4F1EA]">Supabase Cloud Database</h3>
+              <p class="text-xs text-[#8E929E] mt-1">Authenticated admin sync with Supabase.</p>
+            </div>
+            <span id="supabase-status-badge" class="px-3 py-1 rounded-full bg-white/[0.07] text-[#A3A5AE] text-[11px] font-medium">Checking connection...</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-3">
+            <button type="button" onclick="syncFromSupabase(true)" class="px-5 py-2.5 rounded-xl bg-[#C5A989] text-[#10131C] text-xs font-semibold hover:opacity-90">Pull Latest from Cloud</button>
+            <button type="button" id="seed-empty-db-btn" onclick="seedInitialContentIfEmpty()" class="hidden px-5 py-2.5 rounded-xl border border-white/[0.12] hover:border-[#C5A989] text-xs text-[#F4F1EA] font-medium transition-colors">Seed Initial 50 Stories (Empty DB Only)</button>
+          </div>
+        </div>
+
+        <div class="p-6 rounded-xl bg-[#171A23] border border-white/[0.07] space-y-4">
+          <div>
+            <h3 class="text-base font-semibold text-[#F4F1EA]">Full Backup &amp; Restore</h3>
+            <p class="text-xs text-[#8E929E] mt-1">Export or restore editorial stories, drafts, chapters, subscribers, messages, custom pages, uploaded media, and copy overrides in one secret-free JSON file.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-3">
+            <button type="button" onclick="exportFullBackup()" class="px-5 py-2.5 rounded-xl bg-[#C5A989] text-[#10131C] text-xs font-semibold hover:opacity-90">Export Full Backup (JSON) ↓</button>
+            <label class="cursor-pointer px-5 py-2.5 rounded-xl border border-white/[0.12] hover:border-[#C5A989] text-xs text-[#F4F1EA] font-medium transition-colors">
+              <span>Import Backup (JSON) ↑</span>
+              <input type="file" id="import-backup-input" accept=".json,application/json" class="hidden" onchange="importFullBackup(event)" />
+            </label>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <script src="/config.js"></script>
+  <script src="/stories-data.js"></script>
+  <script>
+    const {
+      COVER_PRESETS,
+      EXPERIENCES,
+      INITIAL_ARTICLES,
+      getFallbackImg,
+      handleImgFallback,
+      resolveAssetUrl,
+      sanitizeExternalUrl,
+      escapeHTML,
+      escapeAttr,
+      slugify
+    } = window.NOENTITY_DATA;
+
+    const CFG = window.NOENTITY_CONFIG || {};
+    const sb = (window.supabase && typeof window.supabase.createClient === 'function' && CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY)
+      ? window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY)
+      : null;
+
+    let currentSession = null;
+    let modFilter = 'Pending';
+    let postFilter = 'All';
+    let inboxFilter = 'All';
+    let activePublicPageEditor = 'home';
+    let activeSeoPlatform = 'facebook';
+    let sbReady = false;
+    let sbStatusState = { mode: 'checking', label: 'Checking connection...' };
+
+    const CRISIS_REGEX = /\b(suicid\w*|kill myself|end my life|want to die|better off dead|self[- ]?harm|hurt myself|cut myself|overdos\w*|don'?t want to live|ending it all)\b/i;
+
+    const PUBLIC_PAGE_SCHEMAS = {
+      home: {
+        title: 'Home Page',
+        previewPath: '/',
+        fields: [
+          { key: 'home.heroEyebrow', label: 'Hero eyebrow label', type: 'text', defaultVal: 'Journal of Inner Life' },
+          { key: 'home.heroTagline', label: 'Hero tagline (gold line)', type: 'text', defaultVal: 'NoEntity is a place for the things people experience but rarely talk about.' },
+          { key: 'home.chaptersEyebrow', label: 'Chapters section label', type: 'text', defaultVal: 'Explore Experiences' },
+          { key: 'home.chaptersTitle', label: 'Chapters section heading', type: 'text', defaultVal: 'Inner worlds you rarely hear spoken aloud.' },
+          { key: 'home.storiesEyebrow', label: 'Featured stories label', type: 'text', defaultVal: 'Editorial Archive' },
+          { key: 'home.storiesTitle', label: 'Featured stories heading', type: 'text', defaultVal: 'Things We Rarely Talk About' },
+          { key: 'home.solidarityEyebrow', label: 'Solidarity section label', type: 'text', defaultVal: 'Quiet Solidarity' },
+          { key: 'home.solidarityTitle', label: 'Solidarity heading', type: 'text', defaultVal: 'Somewhere, Someone Understands.' },
+          { key: 'home.solidarityText', label: 'Solidarity text', type: 'inline', defaultVal: 'No public profiles. No follower counts. No pressure to explain yourself. Tap a feeling below to quietly acknowledge you have carried it too.' },
+          { key: 'home.letterEyebrow', label: 'Newsletter label', type: 'text', defaultVal: 'The Quiet Letter' },
+          { key: 'home.letterTitle', label: 'Newsletter heading', type: 'text', defaultVal: 'Stay Close to What Matters.' },
+          { key: 'home.letterText', label: 'Newsletter text', type: 'inline', defaultVal: 'Thoughts, stories, and experiences worth exploring. Delivered quietly to your inbox from insider@noentity.com.' },
+          { key: 'home.letterNote', label: 'Newsletter small print', type: 'text', defaultVal: 'Early members receive free access to core essays. No spam, no aggressive funnels, and we never share your email.' }
+        ]
+      },
+      explore: {
+        title: 'Explore Experiences',
+        previewPath: '/explore',
+        fields: [
+          { key: 'explore.eyebrow', label: 'Page label', type: 'text', defaultVal: 'Explore Experiences' },
+          { key: 'explore.title', label: 'Page heading', type: 'text', defaultVal: 'Ten quiet rooms of inner life.' },
+          { key: 'explore.intro', label: 'Intro text', type: 'inline', defaultVal: 'None of these are diagnoses or labels to trap you. They are simply recognizable patterns of human inner experience—named gently so you can see you are not alone.' },
+          { key: 'explore.finderTitle', label: 'Feeling Finder heading', type: 'text', defaultVal: 'Feeling Finder' },
+          { key: 'explore.finderHint', label: 'Feeling Finder hint', type: 'text', defaultVal: 'Select what resonates right now' },
+          { key: 'explore.whisperEyebrow', label: 'Whisper box label', type: 'text', defaultVal: 'Something Unnamed' },
+          { key: 'explore.whisperTitle', label: 'Whisper box heading', type: 'text', defaultVal: 'Don’t see what you carry here?' },
+          { key: 'explore.whisperText', label: 'Whisper box text', type: 'inline', defaultVal: 'Not every inner experience has a name yet. Leave a single anonymous line below—it goes privately to our editorial desk to inspire future stories. Nothing is published automatically.' }
+        ]
+      },
+      stories: {
+        title: 'Stories Archive',
+        previewPath: '/stories',
+        fields: [
+          { key: 'stories.eyebrow', label: 'Page label', type: 'text', defaultVal: 'The Archive' },
+          { key: 'stories.title', label: 'Page heading', type: 'text', defaultVal: 'Things We Rarely Talk About' },
+          { key: 'stories.intro', label: 'Intro text', type: 'inline', defaultVal: 'Long-form reflections, lived observations, and quiet research context across chapters of inner life.' }
+        ]
+      },
+      about: {
+        title: 'About NoEntity',
+        previewPath: '/about',
+        fields: [
+          { key: 'about.eyebrow', label: 'Page label', type: 'text', defaultVal: 'About NoEntity' },
+          { key: 'about.title', label: 'Page heading', type: 'text', defaultVal: '“You are not strange for experiencing something you cannot easily explain.”' },
+          { key: 'about.body', label: 'Body text', type: 'rich', defaultVal: 'Many people move through daily life appearing calm, ordinary, and composed—while carrying entire universes behind their eyes. They replay conversations at 3 a.m., pace quietly with headphones inside vivid daydreams, feel suddenly watched in ordinary rooms, or carry emotions that never quite fit standard words.\n\nFor years, the founder of NoEntity lived with overthinking, maladaptive daydreaming, and quiet anxiety—convinced no one else experienced inner life quite that way. Discovering that many others live with similar inner patterns changed everything. NoEntity was built so others might find that relief years sooner.\n\nWhat NoEntity is not: We are not a medical clinic, therapy service, or self-help coaching funnel. We do not diagnose, prescribe, or try to “fix” you. We exist simply to give honest, literary language to unspoken inner experiences—and to remind you that you don’t have to explain everything to feel understood.\n\nNote on Maladaptive Daydreaming: Maladaptive daydreaming is a proposed condition, not yet an official diagnosis in the DSM or ICD, and research is ongoing. Researchers have found it is more common than most people assume; one Israeli study (Soffer-Dudek & Theodor-Katz, 2022, Frontiers in Psychiatry) estimated about 2.5% of the population it studied.' },
+          { key: 'about.ctaTitle', label: 'Bottom card heading', type: 'text', defaultVal: 'Carry a story you’ve never shared?' },
+          { key: 'about.ctaText', label: 'Bottom card text', type: 'text', defaultVal: 'Every anonymous submission is read personally before publication.' }
+        ]
+      },
+      subscribe: {
+        title: 'Subscribe / Membership',
+        previewPath: '/subscribe',
+        fields: [
+          { key: 'subscribe.eyebrow', label: 'Page label', type: 'text', defaultVal: 'Membership & The Quiet Letter' },
+          { key: 'subscribe.title', label: 'Page heading', type: 'text', defaultVal: 'Stay Close to What Matters.' },
+          { key: 'subscribe.intro', label: 'Intro text', type: 'inline', defaultVal: 'Quiet essays, new chapters, and thoughtful reflections sent occasionally from insider@noentity.com. Never noisy, never sold.' },
+          { key: 'subscribe.freeTitle', label: 'Early Member title', type: 'text', defaultVal: 'Early Member' },
+          { key: 'subscribe.freeList', label: 'Early Member benefits (one per line)', type: 'list', defaultVal: '✦ Full access to all published stories and future essays\n✦ Receive The Quiet Letter from insider@noentity.com\n✦ Free reader membership with one-click unsubscribe anytime' }
+        ]
+      },
+      contact: {
+        title: 'Contact Page',
+        previewPath: '/contact',
+        fields: [
+          { key: 'contact.eyebrow', label: 'Page label', type: 'text', defaultVal: 'Contact' },
+          { key: 'contact.title', label: 'Page heading', type: 'text', defaultVal: 'Write to us quietly.' },
+          { key: 'contact.intro', label: 'Intro text', type: 'inline', defaultVal: 'Questions, editorial notes, removal requests, or just a quiet hello. Reach us directly at hello@noentity.com (or insider@noentity.com for The Quiet Letter).' }
+        ]
+      },
+      privacy: {
+        title: 'Privacy Policy',
+        previewPath: '/privacy',
+        fields: [
+          { key: 'privacy.eyebrow', label: 'Page label', type: 'text', defaultVal: 'Trust & Privacy' },
+          { key: 'privacy.title', label: 'Page heading', type: 'text', defaultVal: 'Privacy Policy' },
+          { key: 'privacy.body', label: 'Policy override text (leave empty to keep built-in full Privacy Policy)', type: 'rich', defaultVal: '' }
+        ]
+      },
+      terms: {
+        title: 'Terms & Conditions',
+        previewPath: '/terms',
+        fields: [
+          { key: 'terms.eyebrow', label: 'Page label', type: 'text', defaultVal: 'Guidelines' },
+          { key: 'terms.title', label: 'Page heading', type: 'text', defaultVal: 'Terms & Conditions' },
+          { key: 'terms.body', label: 'Terms override text (leave empty to keep built-in full Terms)', type: 'rich', defaultVal: '' }
+        ]
+      }
+    };
+
+    let state = {
+      heroHeadline: 'You are not the only one.',
+      heroSubtext: 'Some thoughts, experiences, and inner worlds are hard to explain. But somewhere in the world, someone else may understand exactly what you mean.',
+      pinnedArticleId: null,
+      chapters: [],
+      pageContent: {},
+      customPages: [],
+      uploadedMedia: [],
+      articles: [],
+      drafts: [],
+      promptCounts: [0, 0, 0, 0],
+      messages: [],
+      submissions: [],
+      subscribers: [],
+      newsletters: []
+    };
+
+    function showToast(msg) {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      const el = document.createElement('div');
+      el.className = 'pointer-events-auto px-5 py-3 rounded-xl bg-[#1F2433] border border-[#C5A989]/45 text-xs text-[#F4F1EA] shadow-xl animate-fade-up';
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.4s ease';
+        setTimeout(() => el.remove(), 400);
+      }, 3200);
+    }
+
+    function setSupabaseStatus(mode, label) {
+      sbStatusState = { mode, label };
+      const el = document.getElementById('supabase-status-badge');
+      if (!el) return;
+      el.textContent = label;
+      el.className = 'px-3 py-1 rounded-full text-[11px] font-medium ' + (
+        mode === 'connected' ? 'bg-emerald-500/15 text-emerald-400' :
+        mode === 'error' ? 'bg-red-500/15 text-red-300' :
+        'bg-white/[0.07] text-[#A3A5AE]'
+      );
+    }
+
+    function getChapters() {
+      return Array.isArray(state.chapters) ? state.chapters : [];
+    }
+
+    function getAllMediaAssets() {
+      return [...(state.uploadedMedia || []), ...COVER_PRESETS];
+    }
+
+    /* ---------------------------------------------------------------------
+       SUPABASE AUTHENTICATION (Single Admin User)
+    --------------------------------------------------------------------- */
+    async function handleAdminLogin(e) {
+      e.preventDefault();
+      if (!sb) {
+        showAuthError('Supabase client unavailable. Check config.js and your network connection.');
+        return;
+      }
+      const email = document.getElementById('admin-email-input').value.trim();
+      const password = document.getElementById('admin-pass-input').value;
+      const btn = document.getElementById('admin-login-btn');
+      hideAuthError();
+      btn.disabled = true;
+      btn.textContent = 'Signing in...';
+
+      try {
+        const { data, error } = await sb.auth.signInWithPassword({ email, password });
+        if (error) {
+          showAuthError(error.message || 'Sign in failed.');
+          return;
+        }
+        await verifyAdminAccess(data.session);
+      } catch (err) {
+        showAuthError('Network error signing in. Please try again.');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Sign In to Studio';
+      }
+    }
+
+    function showAuthError(msg) {
+      const box = document.getElementById('auth-error-box');
+      if (!box) return;
+      box.textContent = msg;
+      box.classList.remove('hidden');
+    }
+
+    function hideAuthError() {
+      document.getElementById('auth-error-box')?.classList.add('hidden');
+    }
+
+    async function verifyAdminAccess(session) {
+      if (!session || !session.user) {
+        showGate();
+        return;
+      }
+      try {
+        const { data: adminRow, error } = await sb
+          .from('admin_users')
+          .select('user_id, email')
+          .eq('user_id', session.user.id)
+          .maybeSingle();
+
+        if (error || !adminRow) {
+          await sb.auth.signOut();
+          showGate();
+          showAuthError('This account is not listed in public.admin_users. Add your user ID to admin_users in Supabase SQL Editor.');
+          return;
+        }
+
+        currentSession = session;
+        document.getElementById('admin-user-email').textContent = session.user.email || 'Admin';
+        document.getElementById('admin-gate').classList.add('hidden');
+        document.getElementById('admin-workspace').classList.remove('hidden');
+        await syncFromSupabase(false);
+        switchAdminTab('overview');
+      } catch {
+        showGate();
+        showAuthError('Could not verify admin privileges. Ensure the launch-readiness SQL migration has been executed.');
+      }
+    }
+
+    function showGate() {
+      currentSession = null;
+      document.getElementById('admin-gate').classList.remove('hidden');
+      document.getElementById('admin-workspace').classList.add('hidden');
+    }
+
+    async function handleAdminLogout() {
+      if (sb) {
+        try { await sb.auth.signOut(); } catch {}
+      }
+      showGate();
+      showToast('Signed out of Studio');
+    }
+
+    async function saveNewAuthPassword(e) {
+      e.preventDefault();
+      if (!sb || !currentSession) return;
+      const newPassword = document.getElementById('set-new-pass').value;
+      if (newPassword.length < 8) {
+        showToast('Password must be at least 8 characters.');
+        return;
+      }
+      const { error } = await sb.auth.updateUser({ password: newPassword });
+      if (error) {
+        showToast('Could not update password: ' + error.message);
+        return;
+      }
+      e.target.reset();
+      showToast('Admin password updated in Supabase Auth');
+    }
+
+    /* ---------------------------------------------------------------------
+       SUPABASE DATA SYNC & CRUD
+    --------------------------------------------------------------------- */
+    function toArticleRow(a, status, sortOrder = 0) {
+      return {
+        id: a.id,
+        slug: a.slug || slugify(a.title),
+        status: status || a.status || 'Published',
+        title: a.title || '',
+        category: a.category || 'Overthinking',
+        author: a.author || 'Editorial Desk',
+        read_time: a.readTime || '7 min read',
+        date: a.date || '',
+        resonances: Number(a.resonances || 0),
+        image: a.image || COVER_PRESETS[0].url,
+        excerpt: a.excerpt || '',
+        research_note: a.researchNote || '',
+        sources: Array.isArray(a.sources) ? a.sources : [],
+        seo_title: a.seoTitle || '',
+        seo_desc: a.seoDesc || '',
+        content: Array.isArray(a.content) ? a.content : [],
+        sort_order: sortOrder
+      };
+    }
+
+    function fromArticleRow(r) {
+      return {
+        id: r.id,
+        slug: r.slug || slugify(r.title),
+        status: r.status || 'Published',
+        title: r.title || '',
+        category: r.category || 'Overthinking',
+        author: r.author || 'Editorial Desk',
+        readTime: r.read_time || '7 min read',
+        date: r.date || '',
+        resonances: Number(r.resonances || 0),
+        image: r.image || COVER_PRESETS[0].url,
+        excerpt: r.excerpt || '',
+        researchNote: r.research_note || '',
+        sources: Array.isArray(r.sources) ? r.sources : [],
+        seoTitle: r.seo_title || '',
+        seoDesc: r.seo_desc || '',
+        content: Array.isArray(r.content) ? r.content : []
+      };
+    }
+
+    function toChapterRow(c, idx) {
+      return {
+        id: c.id || `ch-${idx + 1}`,
+        sort_order: idx,
+        num: c.num || String(idx + 1).padStart(2, '0'),
+        name: c.name || '',
+        mood: c.mood || '',
+        short: c.short || '',
+        research: c.research || '',
+        cover: c.cover || COVER_PRESETS[0].url,
+        object_pos: c.objectPos || 'object-center',
+        updated_at: new Date().toISOString()
+      };
+    }
+
+    function fromChapterRow(r) {
+      return {
+        id: r.id,
+        num: r.num,
+        name: r.name,
+        mood: r.mood,
+        short: r.short,
+        research: r.research || '',
+        cover: r.cover,
+        objectPos: r.object_pos || 'object-center'
+      };
+    }
+
+    async function syncFromSupabase(showFeedback = false) {
+      if (!sb || !currentSession) return;
+      try {
+        const [setRes, chRes, artRes, subRes, msgRes, memRes, nlRes, cpRes, medRes] = await Promise.all([
+          sb.from('site_settings').select('*').eq('id', 'default').maybeSingle(),
+          sb.from('chapters').select('*').order('sort_order', { ascending: true }),
+          sb.from('articles').select('*').order('sort_order', { ascending: true }).order('created_at', { ascending: false }),
+          sb.from('submissions').select('*').order('created_at', { ascending: false }),
+          sb.from('messages').select('*').order('created_at', { ascending: false }),
+          sb.from('subscribers').select('*').order('created_at', { ascending: false }),
+          sb.from('newsletters').select('*').order('created_at', { ascending: false }),
+          sb.from('custom_pages').select('*').order('created_at', { ascending: false }),
+          sb.from('uploaded_media').select('*').order('created_at', { ascending: false })
+        ]);
+
+        const firstErr = [setRes, chRes, artRes, subRes, msgRes, memRes, nlRes, cpRes, medRes].find(r => r.error)?.error;
+        if (firstErr) {
+          sbReady = false;
+          setSupabaseStatus('error', 'Database error: ' + firstErr.message);
+          if (showFeedback) showToast('Sync failed: ' + firstErr.message);
+          return;
+        }
+
+        sbReady = true;
+        setSupabaseStatus('connected', 'Connected · Authenticated Live Sync');
+
+        if (setRes.data) {
+          const s = setRes.data;
+          state.heroHeadline = s.hero_headline || state.heroHeadline;
+          state.heroSubtext = s.hero_subtext || state.heroSubtext;
+          state.pinnedArticleId = s.pinned_article_id || null;
+          state.pageContent = (s.page_content && typeof s.page_content === 'object') ? s.page_content : {};
+          state.promptCounts = Array.isArray(s.prompt_counts) && s.prompt_counts.length === 4 ? s.prompt_counts : [0, 0, 0, 0];
+        }
+
+        state.chapters = (chRes.data || []).map(fromChapterRow);
+        const allArts = artRes.data || [];
+        state.articles = allArts.filter(r => (r.status || 'Published') === 'Published').map(fromArticleRow);
+        state.drafts = allArts.filter(r => r.status && r.status !== 'Published').map(fromArticleRow);
+        state.submissions = subRes.data || [];
+        state.messages = msgRes.data || [];
+        state.subscribers = (memRes.data || []).map(r => ({ email: r.email, tier: r.tier || 'Early Free', date: r.joined_date || '' }));
+        state.newsletters = nlRes.data || [];
+        state.customPages = (cpRes.data || []).map(r => ({
+          id: r.id, title: r.title, slug: r.slug, eyebrow: r.eyebrow || '',
+          body: r.body || '', showInNav: r.show_in_nav !== false, updatedAt: r.updated_at || ''
+        }));
+        state.uploadedMedia = medRes.data || [];
+
+        const seedBtn = document.getElementById('seed-empty-db-btn');
+        if (seedBtn) {
+          seedBtn.classList.toggle('hidden', state.articles.length > 0 || state.chapters.length > 0);
+        }
+
+        refreshAdminData();
+        if (showFeedback) showToast('Synced latest data from Supabase');
+      } catch {
+        setSupabaseStatus('error', 'Network error reaching Supabase');
+        if (showFeedback) showToast('Could not reach Supabase.');
+      }
+    }
+
+    async function seedInitialContentIfEmpty() {
+      if (!sb || !currentSession) return;
+      if (state.articles.length > 0 || state.chapters.length > 0) {
+        showToast('Database already has content.');
+        return;
+      }
+      const chRows = EXPERIENCES.map((c, i) => toChapterRow({ id: `ch-${i + 1}`, ...c }, i));
+      const artRows = INITIAL_ARTICLES.map((a, i) => toArticleRow(a, 'Published', i));
+      const [sRes, cRes, aRes] = await Promise.all([
+        sb.from('site_settings').upsert({
+          id: 'default',
+          hero_headline: state.heroHeadline,
+          hero_subtext: state.heroSubtext,
+          pinned_article_id: null,
+          page_content: {},
+          prompt_counts: [0, 0, 0, 0],
+          updated_at: new Date().toISOString()
+        }),
+        sb.from('chapters').upsert(chRows),
+        sb.from('articles').upsert(artRows)
+      ]);
+      const err = sRes.error || cRes.error || aRes.error;
+      if (err) {
+        showToast('Seed failed: ' + err.message);
+        return;
+      }
+      await syncFromSupabase(false);
+      showToast('Seeded 10 chapters and 50 stories into Supabase');
+    }
+
+    async function sbSyncSettings() {
+      if (!sb || !currentSession) return false;
+      const { error } = await sb.from('site_settings').upsert({
+        id: 'default',
+        hero_headline: state.heroHeadline,
+        hero_subtext: state.heroSubtext,
+        pinned_article_id: state.pinnedArticleId || null,
+        page_content: state.pageContent || {},
+        prompt_counts: state.promptCounts || [0, 0, 0, 0],
+        updated_at: new Date().toISOString()
+      });
+      if (error) { showToast('Save failed: ' + error.message); return false; }
+      return true;
+    }
+
+    async function sbUpsertArticle(a, status, sortOrder = 0) {
+      if (!sb || !currentSession) return false;
+      const { error } = await sb.from('articles').upsert(toArticleRow(a, status, sortOrder));
+      if (error) { showToast('Save failed: ' + error.message); return false; }
+      return true;
+    }
+
+    async function sbDeleteArticle(id) {
+      if (!sb || !currentSession) return false;
+      const { error } = await sb.from('articles').delete().eq('id', id);
+      if (error) { showToast('Delete failed: ' + error.message); return false; }
+      return true;
+    }
+
+    /* ---------------------------------------------------------------------
+       TABS & WORKSPACE RENDERING
+    --------------------------------------------------------------------- */
+    function switchAdminTab(tab, subFilter = null) {
+      if (tab === 'articles' && subFilter) postFilter = subFilter;
+      document.querySelectorAll('.atab-pane').forEach(p => p.classList.add('hidden'));
+      document.getElementById(`atab-${tab}`)?.classList.remove('hidden');
+
+      document.querySelectorAll('.atab-btn').forEach(btn => {
+        const active = btn.getAttribute('data-atab') === tab;
+        btn.classList.toggle('bg-white/[0.08]', active);
+        btn.classList.toggle('text-[#F4F1EA]', active);
+        btn.classList.toggle('text-[#A3A5AE]', !active);
+      });
+      refreshAdminData();
+    }
+
+    function switchOverviewTable(which) {
+      const postsTab = document.getElementById('ov-tab-posts');
+      const actTab = document.getElementById('ov-tab-activity');
+      const postsWrap = document.getElementById('ov-table-posts');
+      const actWrap = document.getElementById('ov-table-activity');
+      const isPosts = which === 'posts';
+
+      postsWrap.classList.toggle('hidden', !isPosts);
+      actWrap.classList.toggle('hidden', isPosts);
+
+      postsTab.classList.toggle('text-[#F4F1EA]', isPosts);
+      postsTab.classList.toggle('border-[#C5A989]', isPosts);
+      postsTab.classList.toggle('text-[#8E929E]', !isPosts);
+      postsTab.classList.toggle('border-transparent', !isPosts);
+
+      actTab.classList.toggle('text-[#F4F1EA]', !isPosts);
+      actTab.classList.toggle('border-[#C5A989]', !isPosts);
+      actTab.classList.toggle('text-[#8E929E]', isPosts);
+      actTab.classList.toggle('border-transparent', isPosts);
+    }
+
+    function syncChapterSelects() {
+      const chapters = getChapters();
+      const sel = document.getElementById('ed-category');
+      if (!sel) return;
+      const prev = sel.value;
+      sel.innerHTML = chapters.map(c => `<option value="${escapeAttr(c.name)}">${escapeHTML(c.name)}</option>`).join('');
+      if (prev && chapters.some(c => c.name === prev)) sel.value = prev;
+    }
+
+    function refreshAdminData() {
+      const pending = state.submissions.filter(s => s.status === 'Pending').length;
+      const articleResonances = state.articles.reduce((s, a) => s + (a.resonances || 0), 0);
+      const promptResonances = (state.promptCounts || []).reduce((s, n) => s + Number(n || 0), 0);
+      const draftCount = state.drafts.filter(d => d.status === 'Draft').length;
+      const schedCount = state.drafts.filter(d => d.status === 'Scheduled').length;
+      const unreadMsgs = state.messages.filter(m => !m.read).length;
+
+      document.getElementById('admin-pending-badge').textContent = pending;
+      document.getElementById('side-drafts-count').textContent = draftCount;
+      document.getElementById('side-sched-count').textContent = schedCount;
+      document.getElementById('side-pub-count').textContent = state.articles.length;
+      document.getElementById('side-members-pill').textContent = state.subscribers.length;
+
+      const inboxPill = document.getElementById('side-inbox-pill');
+      if (inboxPill) {
+        inboxPill.textContent = unreadMsgs;
+        inboxPill.classList.toggle('bg-[#C5A989]/25', unreadMsgs > 0);
+        inboxPill.classList.toggle('text-[#C5A989]', unreadMsgs > 0);
+        inboxPill.classList.toggle('bg-white/[0.07]', unreadMsgs === 0);
+        inboxPill.classList.toggle('text-[#A3A5AE]', unreadMsgs === 0);
+      }
+
+      document.getElementById('kpi-stories').textContent = state.articles.length;
+      document.getElementById('kpi-chapters-label').textContent = `${getChapters().length} chapters`;
+      document.getElementById('kpi-resonances').textContent = (articleResonances + promptResonances).toLocaleString();
+      document.getElementById('kpi-pending').textContent = pending;
+      document.getElementById('kpi-unread-messages').textContent = unreadMsgs;
+      document.getElementById('kpi-subscribers').textContent = state.subscribers.length;
+      document.getElementById('kpi-newsletters-count').textContent = state.newsletters.length;
+      document.getElementById('dash-notif-title').textContent = pending > 0
+        ? `${pending} pending anonymous ${pending === 1 ? 'story' : 'stories'}`
+        : 'Moderation queue is clear';
+
+      setSupabaseStatus(sbStatusState.mode, sbStatusState.label);
+
+      const topPosts = [...state.articles].sort((a, b) => (b.resonances || 0) - (a.resonances || 0)).slice(0, 6);
+      const tbody = document.getElementById('ov-recent-posts-body');
+      if (topPosts.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="4" class="py-6 text-center text-xs text-[#8E929E] italic">No published stories yet.</td></tr>`;
+      } else {
+        tbody.innerHTML = topPosts.map(p => `
+          <tr onclick="openArticleEditor('${escapeAttr(p.id)}', 'published')" class="cursor-pointer hover:bg-white/[0.02] transition-colors">
+            <td class="py-3.5 pr-4 font-medium text-[#F4F1EA]">${escapeHTML(p.title)}</td>
+            <td class="py-3.5 pr-4 text-xs text-[#C5A989] whitespace-nowrap">${escapeHTML(p.category)}</td>
+            <td class="py-3.5 pr-4 text-xs text-[#A3A5AE]">${Number(p.resonances || 0)}</td>
+            <td class="py-3.5 text-xs text-[#8E929E] whitespace-nowrap">${escapeHTML(p.date)}</td>
+          </tr>
+        `).join('');
+      }
+
+      const actBox = document.getElementById('ov-table-activity');
+      if (state.submissions.length === 0) {
+        actBox.innerHTML = `<div class="py-6 text-center text-xs text-[#8E929E] italic">No anonymous submissions received yet.</div>`;
+      } else {
+        actBox.innerHTML = state.submissions.slice(0, 5).map(s => `
+          <div onclick="switchAdminTab('moderation')" class="cursor-pointer p-3.5 rounded-xl bg-[#111319] border border-white/[0.06] hover:border-[#C5A989]/40 flex items-center justify-between gap-4">
+            <div>
+              <div class="text-sm font-medium text-[#F4F1EA]">${escapeHTML(s.title)}</div>
+              <div class="text-xs text-[#8E929E] mt-0.5">${escapeHTML(s.pseudonym)} · ${escapeHTML(s.category)} · ${escapeHTML(s.date)}</div>
+            </div>
+            <span class="px-2.5 py-1 rounded-full text-[10px] uppercase tracking-wider ${s.status === 'Pending' ? 'bg-amber-400/15 text-amber-300' : s.status === 'Approved' ? 'bg-emerald-500/15 text-emerald-400' : 'bg-white/10 text-[#A3A5AE]'}">${escapeHTML(s.status)}</span>
+          </div>
+        `).join('');
+      }
+
+      syncChapterSelects();
+      renderCoverPicker();
+      renderAdminArticles();
+      renderAdminModeration();
+      renderAdminNewsletters();
+      renderPublicPageEditor(activePublicPageEditor);
+      renderAdminCustomPages();
+      renderAdminChapters();
+      renderAdminSubscribers('');
+      renderAdminInbox();
+      renderAdminMedia();
+    }
+
+    /* ---------------------------------------------------------------------
+       MEDIA PICKER & DIRECT UPLOAD
+    --------------------------------------------------------------------- */
+    function renderCoverPicker() {
+      const assets = getAllMediaAssets();
+      const postGrid = document.getElementById('cover-picker-grid');
+      if (postGrid) {
+        postGrid.innerHTML = assets.map((c, idx) => `
+          <button type="button" onclick="selectCoverForPost(${idx})" class="relative aspect-[4/3] rounded-lg overflow-hidden border border-white/[0.1] hover:border-[#C5A989] img-fallback-bg">
+            <img src="${escapeAttr(resolveAssetUrl(c.url))}" loading="lazy" decoding="async" data-fallback="${escapeAttr(c.fallback || getFallbackImg(c.url))}" onerror="handleImgFallback(this)" alt="${escapeAttr(c.label)}" class="w-full h-full object-cover opacity-80 hover:opacity-100" />
+            <span class="absolute bottom-0 inset-x-0 bg-black/75 text-[8.5px] text-[#F4F1EA] py-0.5 text-center truncate px-1">${escapeHTML(c.label)}</span>
+          </button>
+        `).join('');
+      }
+      const chGrid = document.getElementById('chapter-cover-picker');
+      if (chGrid) {
+        chGrid.innerHTML = assets.map((c, idx) => `
+          <button type="button" onclick="selectCoverForChapter(${idx})" class="relative aspect-[4/3] rounded-lg overflow-hidden border border-white/[0.1] hover:border-[#C5A989] img-fallback-bg">
+            <img src="${escapeAttr(resolveAssetUrl(c.url))}" loading="lazy" decoding="async" data-fallback="${escapeAttr(c.fallback || getFallbackImg(c.url))}" onerror="handleImgFallback(this)" alt="${escapeAttr(c.label)}" class="w-full h-full object-cover opacity-80 hover:opacity-100" />
+            <span class="absolute bottom-0 inset-x-0 bg-black/75 text-[8.5px] text-[#F4F1EA] py-0.5 text-center truncate px-1">${escapeHTML(c.label)}</span>
+          </button>
+        `).join('');
+      }
+    }
+
+    function selectCoverForPost(idx) {
+      const c = getAllMediaAssets()[idx];
+      if (!c) return;
+      document.getElementById('ed-image').value = c.url;
+      updateEditorPreviews();
+      showToast(`Cover: ${c.label}`);
+    }
+
+    function selectCoverForChapter(idx) {
+      const c = getAllMediaAssets()[idx];
+      if (!c) return;
+      document.getElementById('ch-cover').value = c.url;
+      document.getElementById('ch-cover-preview').src = resolveAssetUrl(c.url);
+      showToast(`Chapter cover: ${c.label}`);
+    }
+
+    function updateEditorPreviews() {
+      const url = (document.getElementById('ed-image')?.value || '').trim();
+      const prev = document.getElementById('ed-image-preview');
+      if (prev) {
+        prev.removeAttribute('data-tried-fallback');
+        prev.dataset.fallback = getFallbackImg(url);
+        prev.onerror = () => handleImgFallback(prev);
+        prev.src = resolveAssetUrl(url || COVER_PRESETS[0].url);
+      }
+      updateSeoPreview();
+    }
+
+    function readImageFileAsDataURL(file, callback) {
+      if (!file || !file.type.startsWith('image/')) {
+        showToast('Please select a valid image file.');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = ev => {
+        const rawDataUrl = ev.target.result;
+        if (file.size <= 350 * 1024) {
+          callback(rawDataUrl, file.name.replace(/\.[^.]+$/, ''));
+          return;
+        }
+        const img = new Image();
+        img.onload = () => {
+          const maxW = 1200;
+          const scale = img.width > maxW ? maxW / img.width : 1;
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+          canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+          callback(canvas.toDataURL('image/jpeg', 0.82), file.name.replace(/\.[^.]+$/, ''));
+        };
+        img.onerror = () => callback(rawDataUrl, file.name.replace(/\.[^.]+$/, ''));
+        img.src = rawDataUrl;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    async function addUploadedMediaAsset(dataUrl, label) {
+      const asset = {
+        id: 'med-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+        label: label || 'Uploaded Image',
+        url: dataUrl,
+        date: new Date().toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' })
+      };
+      state.uploadedMedia.unshift(asset);
+      if (sb && currentSession) {
+        const { error } = await sb.from('uploaded_media').upsert(asset);
+        if (error) showToast('Image cloud save warning: ' + error.message);
+      }
+      return asset;
+    }
+
+    function handlePostImageUpload(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      readImageFileAsDataURL(file, async (dataUrl, label) => {
+        const asset = await addUploadedMediaAsset(dataUrl, label);
+        document.getElementById('ed-image').value = asset.url;
+        updateEditorPreviews();
+        renderCoverPicker();
+        renderAdminMedia();
+        showToast(`Uploaded "${asset.label}" & added to Media Library`);
+      });
+      e.target.value = '';
+    }
+
+    function handleChapterImageUpload(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      readImageFileAsDataURL(file, async (dataUrl, label) => {
+        const asset = await addUploadedMediaAsset(dataUrl, label);
+        document.getElementById('ch-cover').value = asset.url;
+        document.getElementById('ch-cover-preview').src = asset.url;
+        renderCoverPicker();
+        renderAdminMedia();
+        showToast(`Uploaded "${asset.label}" for chapter cover`);
+      });
+      e.target.value = '';
+    }
+
+    function handleMediaLibraryUpload(e) {
+      const files = Array.from(e.target.files || []);
+      if (files.length === 0) return;
+      let done = 0;
+      files.forEach(file => {
+        readImageFileAsDataURL(file, async (dataUrl, label) => {
+          await addUploadedMediaAsset(dataUrl, label);
+          done++;
+          if (done === files.length) {
+            renderCoverPicker();
+            renderAdminMedia();
+            showToast(`Uploaded ${done} ${done === 1 ? 'image' : 'images'} to Media Library`);
+          }
+        });
+      });
+      e.target.value = '';
+    }
+
+    async function deleteUploadedMedia(id, ev) {
+      if (ev) ev.stopPropagation();
+      state.uploadedMedia = state.uploadedMedia.filter(m => m.id !== id);
+      if (sb && currentSession) {
+        const { error } = await sb.from('uploaded_media').delete().eq('id', id);
+        if (error) showToast('Delete failed: ' + error.message);
+      }
+      renderCoverPicker();
+      renderAdminMedia();
+      showToast('Uploaded image removed');
+    }
+
+    /* ---------------------------------------------------------------------
+       SEO & SOCIAL SHARE PREVIEW
+    --------------------------------------------------------------------- */
+    function toggleSeoPanel(forceOpen = null) {
+      const body = document.getElementById('seo-panel-body');
+      const chev = document.getElementById('seo-panel-chevron');
+      if (!body || !chev) return;
+      const open = typeof forceOpen === 'boolean' ? forceOpen : body.classList.contains('hidden');
+      body.classList.toggle('hidden', !open);
+      chev.textContent = open ? 'Collapse ▴' : 'Expand ▾';
+      if (open) updateSeoPreview();
+    }
+
+    function setSeoPlatform(platform) {
+      activeSeoPlatform = platform;
+      updateSeoPreview();
+    }
+
+    function updateSeoPreview() {
+      const rawTitle = (document.getElementById('ed-title')?.value || '').trim();
+      const rawExcerpt = (document.getElementById('ed-excerpt')?.value || '').trim();
+      const seoTitle = (document.getElementById('ed-seo-title')?.value || '').trim();
+      const seoDesc = (document.getElementById('ed-seo-desc')?.value || '').trim();
+      const imgUrl = resolveAssetUrl((document.getElementById('ed-image')?.value || '').trim() || COVER_PRESETS[0].url);
+
+      const finalTitle = seoTitle || rawTitle || 'Untitled NoEntity Story';
+      const finalDesc = seoDesc || rawExcerpt || 'A quiet essay on unspoken inner experiences from NoEntity.com.';
+
+      const tCount = document.getElementById('seo-title-count');
+      const dCount = document.getElementById('seo-desc-count');
+      if (tCount) {
+        tCount.textContent = `${finalTitle.length} / 60`;
+        tCount.classList.toggle('text-amber-400', finalTitle.length > 60);
+      }
+      if (dCount) {
+        dCount.textContent = `${finalDesc.length} / 160`;
+        dCount.classList.toggle('text-amber-400', finalDesc.length > 160);
+      }
+
+      document.querySelectorAll('.seop-btn').forEach(b => {
+        const active = b.getAttribute('data-seop') === activeSeoPlatform;
+        b.classList.toggle('bg-[#C5A989]', active);
+        b.classList.toggle('text-[#10131C]', active);
+        b.classList.toggle('border-transparent', active);
+        b.classList.toggle('text-[#A3A5AE]', !active);
+      });
+
+      const card = document.getElementById('seo-preview-card');
+      if (!card) return;
+      const safeTitle = escapeHTML(finalTitle);
+      const safeDesc = escapeHTML(finalDesc);
+      const safeImg = escapeAttr(imgUrl);
+
+      if (activeSeoPlatform === 'x') {
+        card.innerHTML = `
+          <div class="relative aspect-[1.91/1] bg-[#111319] overflow-hidden">
+            <img src="${safeImg}" onerror="handleImgFallback(this)" alt="X share preview" class="w-full h-full object-cover" />
+            <span class="absolute bottom-2 left-2 px-2 py-0.5 rounded bg-black/75 text-[10px] text-white font-medium truncate max-w-[90%]">${safeTitle}</span>
+          </div>
+          <div class="px-3 py-2 text-[11px] text-[#8E929E] flex items-center justify-between">
+            <span>From noentity.com</span>
+            <span class="text-[10px] opacity-70">X Card</span>
+          </div>
+        `;
+      } else if (activeSeoPlatform === 'reddit') {
+        card.innerHTML = `
+          <div class="p-3 flex items-center gap-3 bg-[#1A1A1B]">
+            <div class="flex-1 min-w-0 space-y-1">
+              <div class="text-[10px] text-[#8E929E]">r/noentity · noentity.com</div>
+              <div class="text-xs font-semibold text-[#F4F1EA] line-clamp-2">${safeTitle}</div>
+              <div class="text-[11px] text-[#A3A5AE] line-clamp-2">${safeDesc}</div>
+            </div>
+            <img src="${safeImg}" onerror="handleImgFallback(this)" alt="Reddit share preview" class="w-20 h-16 rounded-lg object-cover shrink-0 border border-white/10" />
+          </div>
+        `;
+      } else {
+        card.innerHTML = `
+          <div class="aspect-[1.91/1] bg-[#111319] overflow-hidden">
+            <img src="${safeImg}" onerror="handleImgFallback(this)" alt="Facebook share preview" class="w-full h-full object-cover" />
+          </div>
+          <div class="p-3 bg-[#1E222D] space-y-0.5 border-t border-white/[0.06]">
+            <div class="text-[10px] uppercase tracking-wider text-[#8E929E]">NOENTITY.COM</div>
+            <div class="text-xs font-semibold text-[#F4F1EA] line-clamp-1">${safeTitle}</div>
+            <div class="text-[11px] text-[#A3A5AE] line-clamp-2">${safeDesc}</div>
+          </div>
+        `;
+      }
+    }
+
+    /* ---------------------------------------------------------------------
+       POSTS CRUD
+    --------------------------------------------------------------------- */
+    function setPostFilter(f) {
+      postFilter = f;
+      renderAdminArticles();
+    }
+
+    async function togglePinStory(id) {
+      if (state.pinnedArticleId === id) {
+        state.pinnedArticleId = null;
+        showToast('Unpinned from homepage lead slot');
+      } else {
+        state.pinnedArticleId = id;
+        showToast('Pinned as Homepage Lead Featured Story ★');
+      }
+      await sbSyncSettings();
+      refreshAdminData();
+    }
+
+    function openArticleEditor(articleId = null, source = 'published') {
+      switchAdminTab('articles');
+      syncChapterSelects();
+      const form = document.getElementById('article-editor-form');
+      form.classList.remove('hidden');
+      document.getElementById('ed-source').value = source;
+
+      if (articleId) {
+        const list = source === 'draft' ? state.drafts : state.articles;
+        const a = list.find(x => x.id === articleId);
+        if (!a) return;
+        document.getElementById('editor-form-title').textContent = 'Edit Story';
+        document.getElementById('ed-id').value = a.id;
+        document.getElementById('ed-status').value = a.status || 'Published';
+        document.getElementById('ed-title').value = a.title;
+        document.getElementById('ed-category').value = a.category;
+        document.getElementById('ed-author').value = a.author;
+        document.getElementById('ed-readtime').value = a.readTime;
+        document.getElementById('ed-image').value = a.image;
+        document.getElementById('ed-excerpt').value = a.excerpt;
+        document.getElementById('ed-content').value = (a.content || []).join('\n\n');
+        document.getElementById('ed-research').value = a.researchNote || '';
+        document.getElementById('ed-sources').value = (a.sources || []).map(s => s.url ? `${s.label || s.url} | ${s.url}` : (s.label || s)).join('\n');
+        document.getElementById('ed-pinned').checked = (source === 'published' && state.pinnedArticleId === a.id);
+        document.getElementById('ed-seo-title').value = a.seoTitle || '';
+        document.getElementById('ed-seo-desc').value = a.seoDesc || '';
+      } else {
+        document.getElementById('editor-form-title').textContent = 'Write New Story';
+        document.getElementById('ed-id').value = '';
+        form.reset();
+        document.getElementById('ed-status').value = 'Published';
+        document.getElementById('ed-author').value = 'Editorial Desk';
+        document.getElementById('ed-readtime').value = '7 min read';
+        document.getElementById('ed-image').value = COVER_PRESETS[0].url;
+        document.getElementById('ed-pinned').checked = false;
+        document.getElementById('ed-sources').value = '';
+        document.getElementById('ed-seo-title').value = '';
+        document.getElementById('ed-seo-desc').value = '';
+      }
+      updateEditorPreviews();
+      form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function closeArticleEditor() {
+      document.getElementById('article-editor-form').classList.add('hidden');
+    }
+
+    function parseSourcesTextarea(raw) {
+      return String(raw || '').split('\n').map(line => line.trim()).filter(Boolean).map(line => {
+        const parts = line.split('|').map(x => x.trim());
+        if (parts.length >= 2) {
+          return { label: parts[0], url: sanitizeExternalUrl(parts.slice(1).join('|')) };
+        }
+        const maybeUrl = sanitizeExternalUrl(line);
+        return maybeUrl ? { label: maybeUrl, url: maybeUrl } : { label: line, url: '' };
+      });
+    }
+
+    async function saveAdminArticle(e) {
+      e.preventDefault();
+      const id = document.getElementById('ed-id').value;
+      const oldSource = document.getElementById('ed-source').value;
+      const targetStatus = document.getElementById('ed-status').value;
+      const wantsPin = document.getElementById('ed-pinned').checked;
+      const title = document.getElementById('ed-title').value.trim();
+
+      const payload = {
+        title,
+        slug: slugify(title),
+        category: document.getElementById('ed-category').value,
+        author: document.getElementById('ed-author').value.trim() || 'Editorial Desk',
+        readTime: document.getElementById('ed-readtime').value.trim() || '7 min read',
+        image: document.getElementById('ed-image').value.trim(),
+        excerpt: document.getElementById('ed-excerpt').value.trim(),
+        researchNote: document.getElementById('ed-research').value.trim(),
+        sources: parseSourcesTextarea(document.getElementById('ed-sources').value),
+        seoTitle: document.getElementById('ed-seo-title').value.trim(),
+        seoDesc: document.getElementById('ed-seo-desc').value.trim(),
+        content: document.getElementById('ed-content').value.trim().split(/\n\s*\n/).filter(Boolean),
+        status: targetStatus
+      };
+
+      let savedPublishedId = null;
+      let savedItem = null;
+      let deletedOldId = null;
+
+      if (id) {
+        if (oldSource === 'draft' && targetStatus === 'Published') {
+          state.drafts = state.drafts.filter(x => x.id !== id);
+          deletedOldId = id;
+          savedPublishedId = 'art-' + Date.now();
+          savedItem = {
+            id: savedPublishedId,
+            date: new Date().toLocaleDateString('en-US', { month: 'long', day: '2-digit', year: 'numeric' }),
+            resonances: 0,
+            ...payload
+          };
+          state.articles.unshift(savedItem);
+        } else if (oldSource === 'published' && targetStatus !== 'Published') {
+          state.articles = state.articles.filter(x => x.id !== id);
+          deletedOldId = id;
+          if (state.pinnedArticleId === id) state.pinnedArticleId = null;
+          savedItem = { id: 'draft-' + Date.now(), date: targetStatus, resonances: 0, ...payload };
+          state.drafts.unshift(savedItem);
+        } else {
+          const list = oldSource === 'draft' ? state.drafts : state.articles;
+          const item = list.find(x => x.id === id);
+          if (item) {
+            if (oldSource === 'published') payload.slug = item.slug || payload.slug;
+            Object.assign(item, payload);
+            savedItem = item;
+          }
+          if (oldSource === 'published') savedPublishedId = id;
+        }
+      } else {
+        if (targetStatus === 'Published') {
+          savedPublishedId = 'art-' + Date.now();
+          savedItem = {
+            id: savedPublishedId,
+            date: new Date().toLocaleDateString('en-US', { month: 'long', day: '2-digit', year: 'numeric' }),
+            resonances: 0,
+            ...payload
+          };
+          state.articles.unshift(savedItem);
+        } else {
+          savedItem = {
+            id: 'draft-' + Date.now(),
+            date: targetStatus === 'Scheduled' ? 'Scheduled' : 'Draft',
+            resonances: 0,
+            ...payload
+          };
+          state.drafts.unshift(savedItem);
+        }
+      }
+
+      if (savedPublishedId) {
+        if (wantsPin) state.pinnedArticleId = savedPublishedId;
+        else if (state.pinnedArticleId === savedPublishedId) state.pinnedArticleId = null;
+      }
+
+      if (deletedOldId) await sbDeleteArticle(deletedOldId);
+      if (savedItem) {
+        const ok = await sbUpsertArticle(savedItem, targetStatus);
+        if (!ok) return;
+      }
+      await sbSyncSettings();
+      closeArticleEditor();
+      refreshAdminData();
+      showToast(targetStatus === 'Published' ? 'Story saved & live!' : `Saved to ${targetStatus}`);
+    }
+
+    async function deleteAdminArticle(id, source = 'published') {
+      if (!confirm('Delete this post permanently?')) return;
+      if (source === 'draft') state.drafts = state.drafts.filter(a => a.id !== id);
+      else {
+        state.articles = state.articles.filter(a => a.id !== id);
+        if (state.pinnedArticleId === id) state.pinnedArticleId = null;
+      }
+      await sbDeleteArticle(id);
+      await sbSyncSettings();
+      refreshAdminData();
+      showToast('Post deleted');
+    }
+
+    function renderAdminArticles() {
+      document.querySelectorAll('.pf-btn').forEach(b => {
+        const active = b.getAttribute('data-pf') === postFilter;
+        b.classList.toggle('bg-[#C5A989]', active);
+        b.classList.toggle('text-[#10131C]', active);
+        b.classList.toggle('border-transparent', active);
+        b.classList.toggle('text-[#A3A5AE]', !active);
+      });
+
+      const q = (document.getElementById('admin-post-search')?.value || '').trim().toLowerCase();
+      const combined = [
+        ...state.drafts.map(d => ({ ...d, _source: 'draft', _status: d.status || 'Draft' })),
+        ...state.articles.map(a => ({ ...a, _source: 'published', _status: 'Published' }))
+      ].filter(item => {
+        const matchF = postFilter === 'All' || item._status === postFilter;
+        const matchQ = !q || item.title.toLowerCase().includes(q) || item.category.toLowerCase().includes(q);
+        return matchF && matchQ;
+      });
+
+      const list = document.getElementById('admin-articles-list');
+      if (combined.length === 0) {
+        list.innerHTML = `<div class="p-8 text-center text-xs text-[#8E929E] italic">No posts in this view.</div>`;
+        return;
+      }
+
+      list.innerHTML = combined.map(a => {
+        const isPinned = a._source === 'published' && state.pinnedArticleId === a.id;
+        return `
+        <div class="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-white/[0.02] transition-colors">
+          <div class="flex items-center gap-4 min-w-0">
+            <img src="${escapeAttr(resolveAssetUrl(a.image))}" loading="lazy" decoding="async" data-fallback="${escapeAttr(getFallbackImg(a.image))}" onerror="handleImgFallback(this)" class="w-14 h-10 rounded-lg object-cover border border-white/[0.08] shrink-0" alt="${escapeAttr(a.title)}" />
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-2 text-[11px]">
+                <span class="px-2 py-0.5 rounded-md ${a._status === 'Published' ? 'bg-emerald-500/15 text-emerald-400' : a._status === 'Scheduled' ? 'bg-violet-500/15 text-violet-300' : 'bg-amber-400/15 text-amber-300'}">${escapeHTML(a._status)}</span>
+                ${isPinned ? `<span class="px-2 py-0.5 rounded-md bg-[#C5A989]/20 text-[#C5A989] font-medium">★ Pinned to Home</span>` : ''}
+                <span class="text-[#C5A989]">${escapeHTML(a.category)}</span>
+                <span class="text-[#787C89]">· ${escapeHTML(a.readTime)}</span>
+              </div>
+              <h3 class="text-sm font-medium text-[#F4F1EA] truncate mt-1">${escapeHTML(a.title)}</h3>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 self-end sm:self-center shrink-0">
+            ${a._source === 'published' ? `<button onclick="togglePinStory('${escapeAttr(a.id)}')" class="px-3 py-1.5 rounded-lg border text-xs transition-colors ${isPinned ? 'border-[#C5A989] bg-[#C5A989]/15 text-[#C5A989]' : 'border-white/[0.1] text-[#8E929E] hover:border-[#C5A989] hover:text-[#F4F1EA]'}">${isPinned ? '★ Pinned' : '☆ Pin'}</button>` : ''}
+            <button onclick="openArticleEditor('${escapeAttr(a.id)}', '${a._source}')" class="px-3.5 py-1.5 rounded-lg border border-white/[0.1] hover:border-[#C5A989] text-xs text-[#F4F1EA]">Edit</button>
+            <button onclick="deleteAdminArticle('${escapeAttr(a.id)}', '${a._source}')" class="px-3.5 py-1.5 rounded-lg border border-red-400/25 text-red-300 hover:bg-red-500/10 text-xs">Delete</button>
+          </div>
+        </div>
+      `;
+      }).join('');
+    }
+
+    /* ---------------------------------------------------------------------
+       MODERATION QUEUE + CRISIS FLAGGING
+    --------------------------------------------------------------------- */
+    function setModFilter(status) {
+      modFilter = status;
+      renderAdminModeration();
+    }
+
+    function hasCrisisLanguage(sub) {
+      return CRISIS_REGEX.test(`${sub.title || ''} ${sub.body || ''}`);
+    }
+
+    function renderAdminModeration() {
+      document.querySelectorAll('.mf-btn').forEach(b => {
+        const active = b.getAttribute('data-mf') === modFilter;
+        b.classList.toggle('bg-[#C5A989]', active);
+        b.classList.toggle('text-[#10131C]', active);
+        b.classList.toggle('border-transparent', active);
+        b.classList.toggle('text-[#A3A5AE]', !active);
+      });
+
+      const items = state.submissions.filter(s => s.status === modFilter);
+      const list = document.getElementById('admin-mod-list');
+      if (items.length === 0) {
+        list.innerHTML = `<div class="p-8 rounded-xl bg-[#171A23] border border-white/[0.07] text-center text-xs text-[#8E929E] italic">No ${escapeHTML(modFilter.toLowerCase())} submissions.</div>`;
+        return;
+      }
+      list.innerHTML = items.map(s => {
+        const crisis = hasCrisisLanguage(s);
+        return `
+        <div class="p-6 rounded-xl bg-[#171A23] border ${crisis ? 'border-red-400/50' : 'border-white/[0.07]'} space-y-4">
+          ${crisis ? `
+            <div class="p-3.5 rounded-xl bg-red-500/15 border border-red-400/40 text-xs text-red-200 flex items-start gap-2.5">
+              <span class="font-bold text-red-300 shrink-0">⚠ CRISIS FLAG:</span>
+              <span>This submission may contain suicide or self-harm language. Review carefully before any action and never publish as casual content.</span>
+            </div>
+          ` : ''}
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div class="flex items-center gap-2">
+              <span class="px-2.5 py-1 rounded-md bg-white/[0.06] text-[10px] uppercase tracking-wider text-[#C5A989]">${escapeHTML(s.category)}</span>
+              <span class="text-[#F4F1EA] font-medium">${escapeHTML(s.pseudonym || 'Anonymous')}</span>
+              <span class="text-[#8E929E]">· ${escapeHTML(s.date)}</span>
+            </div>
+            ${s.email ? `<span class="text-[11px] text-[#9B91B8]">Private: ${escapeHTML(s.email)}</span>` : ''}
+          </div>
+          <h3 class="font-display text-2xl text-[#F4F1EA]">${escapeHTML(s.title)}</h3>
+          <p class="text-sm text-[#A3A5AE] leading-relaxed bg-[#111319] p-4 rounded-xl border border-white/[0.06] whitespace-pre-line">${escapeHTML(s.body)}</p>
+          <div class="flex flex-wrap justify-end gap-2">
+            ${s.status !== 'Approved' ? `<button onclick="approveSub('${escapeAttr(s.id)}')" class="px-5 py-2 rounded-xl bg-[#C5A989] text-[#10131C] text-xs font-semibold">Approve &amp; Publish Live</button>` : ''}
+            ${s.status === 'Pending' ? `<button onclick="rejectSub('${escapeAttr(s.id)}')" class="px-4 py-2 rounded-xl border border-white/[0.1] text-xs text-[#A3A5AE] hover:text-[#F4F1EA]">Reject</button>` : ''}
+            <button onclick="deleteSub('${escapeAttr(s.id)}')" class="px-4 py-2 rounded-xl border border-red-400/25 text-red-300 text-xs">Delete</button>
+          </div>
+        </div>
+      `;
+      }).join('');
+    }
+
+    async function approveSub(id) {
+      const sub = state.submissions.find(s => s.id === id);
+      if (!sub) return;
+      if (hasCrisisLanguage(sub)) {
+        if (!confirm('CRISIS WARNING: This submission contains potential suicide or self-harm language. Are you sure you want to approve and publish it publicly?')) {
+          return;
+        }
+      }
+      sub.status = 'Approved';
+      const paragraphs = (sub.body || '').split(/\n\s*\n/).filter(Boolean);
+      const newArt = {
+        id: 'art-' + Date.now(),
+        slug: slugify(sub.title) + '-' + String(Date.now()).slice(-4),
+        status: 'Published',
+        title: sub.title,
+        category: sub.category,
+        author: sub.pseudonym || 'Anonymous',
+        readTime: `${Math.max(2, Math.ceil((sub.body || '').split(/\s+/).length / 180))} min read`,
+        date: new Date().toLocaleDateString('en-US', { month: 'long', day: '2-digit', year: 'numeric' }),
+        resonances: 0,
+        image: COVER_PRESETS[Math.floor(Math.random() * COVER_PRESETS.length)].url,
+        excerpt: (paragraphs[0] || '').slice(0, 150) + ((paragraphs[0] || '').length > 150 ? '...' : ''),
+        researchNote: '',
+        sources: [],
+        content: paragraphs
+      };
+      state.articles.unshift(newArt);
+      if (sb && currentSession) {
+        await sb.from('submissions').update({ status: 'Approved' }).eq('id', sub.id);
+        await sbUpsertArticle(newArt, 'Published');
+      }
+      refreshAdminData();
+      showToast('Approved and published to live Stories');
+    }
+
+    async function rejectSub(id) {
+      const sub = state.submissions.find(s => s.id === id);
+      if (sub) {
+        sub.status = 'Rejected';
+        if (sb && currentSession) await sb.from('submissions').update({ status: 'Rejected' }).eq('id', id);
+      }
+      refreshAdminData();
+      showToast('Moved to Rejected');
+    }
+
+    async function deleteSub(id) {
+      state.submissions = state.submissions.filter(s => s.id !== id);
+      if (sb && currentSession) await sb.from('submissions').delete().eq('id', id);
+      refreshAdminData();
+      showToast('Permanently deleted');
+    }
+
+    /* ---------------------------------------------------------------------
+       NEWSLETTERS (With Compliance Footer)
+    --------------------------------------------------------------------- */
+    async function saveNewsletterDraft(e) {
+      e.preventDefault();
+      const rawBody = document.getElementById('nl-body').value.trim();
+      const complianceFooter = `\n\n---\nYou are receiving The Quiet Letter from NoEntity (insider@noentity.com), operated by [LEGAL NAME / OWNER]. Contact: hello@noentity.com.\nUnsubscribe anytime: https://noentity.com/unsubscribe?email={{email}}&token={{unsubscribe_token}}`;
+      const newNl = {
+        id: 'nl-' + Date.now(),
+        subject: document.getElementById('nl-subject').value.trim(),
+        body: rawBody.includes('/unsubscribe') ? rawBody : rawBody + complianceFooter,
+        date: new Date().toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' }),
+        status: 'Draft Ready'
+      };
+      state.newsletters.unshift(newNl);
+      if (sb && currentSession) {
+        const { error } = await sb.from('newsletters').upsert(newNl);
+        if (error) { showToast('Save failed: ' + error.message); return; }
+      }
+      e.target.reset();
+      refreshAdminData();
+      showToast('Quiet Letter draft saved');
+    }
+
+    async function deleteNewsletterDraft(id) {
+      state.newsletters = state.newsletters.filter(n => n.id !== id);
+      if (sb && currentSession) await sb.from('newsletters').delete().eq('id', id);
+      refreshAdminData();
+      showToast('Draft removed');
+    }
+
+    function renderAdminNewsletters() {
+      const box = document.getElementById('admin-newsletters-list');
+      if (!box) return;
+      if (state.newsletters.length === 0) {
+        box.innerHTML = `<div class="p-8 rounded-xl bg-[#171A23] border border-white/[0.07] text-center text-xs text-[#8E929E] italic">No Quiet Letter drafts saved yet.</div>`;
+        return;
+      }
+      box.innerHTML = state.newsletters.map(n => `
+        <div class="p-5 rounded-xl bg-[#171A23] border border-white/[0.07] space-y-2">
+          <div class="flex items-center justify-between gap-3">
+            <span class="px-2.5 py-0.5 rounded-full bg-pink-500/15 text-pink-300 text-[10px] uppercase tracking-wider">${escapeHTML(n.status)}</span>
+            <span class="text-xs text-[#8E929E]">${escapeHTML(n.date)}</span>
+          </div>
+          <h4 class="text-base font-semibold text-[#F4F1EA]">${escapeHTML(n.subject)}</h4>
+          <p class="text-xs text-[#A3A5AE] leading-relaxed whitespace-pre-line">${escapeHTML(n.body)}</p>
+          <div class="pt-2 flex justify-end">
+            <button onclick="deleteNewsletterDraft('${escapeAttr(n.id)}')" class="text-xs text-[#8E929E] hover:text-red-400">Delete Draft</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    /* ---------------------------------------------------------------------
+       FULL PUBLIC PAGE EDITOR + CUSTOM PAGES
+    --------------------------------------------------------------------- */
+    function selectPublicPageEditor(pageKey) {
+      activePublicPageEditor = pageKey;
+      renderPublicPageEditor(pageKey);
+    }
+
+    function renderPublicPageEditor(pageKey) {
+      const schema = PUBLIC_PAGE_SCHEMAS[pageKey] || PUBLIC_PAGE_SCHEMAS.home;
+      document.querySelectorAll('.ped-btn').forEach(b => {
+        const active = b.getAttribute('data-ped') === pageKey;
+        b.classList.toggle('bg-[#C5A989]', active);
+        b.classList.toggle('text-[#10131C]', active);
+        b.classList.toggle('border-transparent', active);
+        b.classList.toggle('text-[#A3A5AE]', !active);
+      });
+
+      document.getElementById('public-page-editor-title').textContent = schema.title;
+      const previewLink = document.getElementById('public-page-preview-link');
+      if (previewLink) previewLink.href = schema.previewPath;
+
+      const fieldsBox = document.getElementById('public-page-fields');
+      const htmlParts = [];
+
+      if (pageKey === 'home') {
+        htmlParts.push(`
+          <div>
+            <label class="block text-[11px] uppercase tracking-wider text-[#8E929E] mb-1.5">Hero Headline</label>
+            <input type="text" id="set-hero-headline" value="${escapeAttr(state.heroHeadline)}" class="w-full px-4 py-2.5 rounded-xl bg-[#111319] border border-white/[0.09] text-sm text-[#F4F1EA] focus:outline-none focus:border-[#C5A989]" />
+          </div>
+          <div>
+            <label class="block text-[11px] uppercase tracking-wider text-[#8E929E] mb-1.5">Hero Supporting Text</label>
+            <textarea id="set-hero-subtext" rows="2" class="w-full px-4 py-2.5 rounded-xl bg-[#111319] border border-white/[0.09] text-sm text-[#F4F1EA] focus:outline-none focus:border-[#C5A989]">${escapeHTML(state.heroSubtext)}</textarea>
+          </div>
+        `);
+      }
+
+      schema.fields.forEach(f => {
+        const val = state.pageContent[f.key] !== undefined ? state.pageContent[f.key] : f.defaultVal;
+        if (f.type === 'rich' || f.type === 'list' || f.type === 'inline' || val.length > 90) {
+          const rows = f.type === 'rich' ? 6 : f.type === 'list' ? 4 : 3;
+          htmlParts.push(`
+            <div>
+              <label class="block text-[11px] uppercase tracking-wider text-[#8E929E] mb-1.5">${escapeHTML(f.label)}${f.type === 'rich' ? ' (Separate paragraphs with blank lines)' : ''}</label>
+              <textarea data-pc-input="${escapeAttr(f.key)}" rows="${rows}" class="w-full px-4 py-2.5 rounded-xl bg-[#111319] border border-white/[0.09] text-sm text-[#F4F1EA] leading-relaxed focus:outline-none focus:border-[#C5A989]">${escapeHTML(val)}</textarea>
+            </div>
+          `);
+        } else {
+          htmlParts.push(`
+            <div>
+              <label class="block text-[11px] uppercase tracking-wider text-[#8E929E] mb-1.5">${escapeHTML(f.label)}</label>
+              <input type="text" data-pc-input="${escapeAttr(f.key)}" value="${escapeAttr(val)}" class="w-full px-4 py-2.5 rounded-xl bg-[#111319] border border-white/[0.09] text-sm text-[#F4F1EA] focus:outline-none focus:border-[#C5A989]" />
+            </div>
+          `);
+        }
+      });
+
+      fieldsBox.innerHTML = htmlParts.join('');
+    }
+
+    async function savePublicPageContent(e) {
+      e.preventDefault();
+      if (activePublicPageEditor === 'home') {
+        state.heroHeadline = document.getElementById('set-hero-headline').value.trim();
+        state.heroSubtext = document.getElementById('set-hero-subtext').value.trim();
+      }
+      document.querySelectorAll('#public-page-fields [data-pc-input]').forEach(inp => {
+        const key = inp.getAttribute('data-pc-input');
+        const val = inp.value.trim();
+        if ((key === 'privacy.body' || key === 'terms.body') && !val) {
+          delete state.pageContent[key];
+        } else {
+          state.pageContent[key] = val;
+        }
+      });
+      if (await sbSyncSettings()) {
+        showToast(`${PUBLIC_PAGE_SCHEMAS[activePublicPageEditor].title} updated live!`);
+      }
+    }
+
+    async function resetCurrentPublicPageDefaults() {
+      if (activePublicPageEditor === 'home') {
+        state.heroHeadline = 'You are not the only one.';
+        state.heroSubtext = 'Some thoughts, experiences, and inner worlds are hard to explain. But somewhere in the world, someone else may understand exactly what you mean.';
+      }
+      Object.keys(state.pageContent).forEach(k => {
+        if (k.startsWith(activePublicPageEditor + '.')) delete state.pageContent[k];
+      });
+      await sbSyncSettings();
+      renderPublicPageEditor(activePublicPageEditor);
+      showToast('Restored default copy for this page');
+    }
+
+    function autoFillCustomSlug() {
+      if (document.getElementById('cp-id').value) return;
+      document.getElementById('cp-slug').value = slugify(document.getElementById('cp-title').value).slice(0, 40);
+    }
+
+    function openCustomPageEditor(pageId = null) {
+      const form = document.getElementById('custom-page-form');
+      form.classList.remove('hidden');
+      if (pageId) {
+        const p = state.customPages.find(x => x.id === pageId);
+        if (!p) return;
+        document.getElementById('custom-page-form-title').textContent = 'Edit Custom Page';
+        document.getElementById('cp-id').value = p.id;
+        document.getElementById('cp-title').value = p.title;
+        document.getElementById('cp-slug').value = p.slug;
+        document.getElementById('cp-eyebrow').value = p.eyebrow || '';
+        document.getElementById('cp-show-nav').checked = p.showInNav !== false;
+        document.getElementById('cp-body').value = p.body || '';
+      } else {
+        document.getElementById('custom-page-form-title').textContent = 'Create Custom Page';
+        document.getElementById('cp-id').value = '';
+        form.reset();
+        document.getElementById('cp-show-nav').checked = true;
+      }
+      form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function closeCustomPageEditor() {
+      document.getElementById('custom-page-form')?.classList.add('hidden');
+    }
+
+    async function saveCustomPage(e) {
+      e.preventDefault();
+      const id = document.getElementById('cp-id').value;
+      const title = document.getElementById('cp-title').value.trim();
+      const slug = slugify(document.getElementById('cp-slug').value.trim());
+      if (!slug) {
+        showToast('Please enter a valid URL slug.');
+        return;
+      }
+      if (state.customPages.some(p => p.slug === slug && p.id !== id)) {
+        showToast('A custom page with that slug already exists.');
+        return;
+      }
+      const payload = {
+        title,
+        slug,
+        eyebrow: document.getElementById('cp-eyebrow').value.trim(),
+        showInNav: document.getElementById('cp-show-nav').checked,
+        body: document.getElementById('cp-body').value.trim(),
+        updatedAt: new Date().toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' })
+      };
+
+      let saved = null;
+      if (id) {
+        const existing = state.customPages.find(p => p.id === id);
+        if (existing) { Object.assign(existing, payload); saved = existing; }
+      } else {
+        saved = { id: 'cp-' + Date.now(), ...payload };
+        state.customPages.unshift(saved);
+      }
+
+      if (sb && currentSession && saved) {
+        const { error } = await sb.from('custom_pages').upsert({
+          id: saved.id, title: saved.title, slug: saved.slug, eyebrow: saved.eyebrow || '',
+          body: saved.body || '', show_in_nav: saved.showInNav !== false, updated_at: saved.updatedAt || ''
+        });
+        if (error) { showToast('Save failed: ' + error.message); return; }
+      }
+      closeCustomPageEditor();
+      renderAdminCustomPages();
+      showToast(`Saved /page/${slug}`);
+    }
+
+    async function deleteCustomPage(id) {
+      state.customPages = state.customPages.filter(p => p.id !== id);
+      if (sb && currentSession) await sb.from('custom_pages').delete().eq('id', id);
+      renderAdminCustomPages();
+      showToast('Custom page deleted');
+    }
+
+    function renderAdminCustomPages() {
+      const list = document.getElementById('admin-custom-pages-list');
+      if (!list) return;
+      if (state.customPages.length === 0) {
+        list.innerHTML = `<div class="p-6 text-center text-xs text-[#8E929E] italic">No custom pages yet. Click “+ New Custom Page” above to create one.</div>`;
+        return;
+      }
+      list.innerHTML = state.customPages.map(p => `
+        <div class="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-white/[0.02]">
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <span class="text-sm font-medium text-[#F4F1EA] truncate">${escapeHTML(p.title)}</span>
+              ${p.showInNav ? `<span class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 text-[10px]">In Nav</span>` : `<span class="px-2 py-0.5 rounded-full bg-white/[0.06] text-[#8E929E] text-[10px]">Direct Link</span>`}
+            </div>
+            <div class="text-xs text-[#8E929E] mt-0.5"><code class="text-[#C5A989]">/page/${escapeHTML(p.slug)}</code> · Updated ${escapeHTML(p.updatedAt || '')}</div>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <a href="/page/${escapeAttr(p.slug)}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg border border-white/[0.1] hover:border-[#C5A989] text-xs text-[#C5A989]">Preview ↗</a>
+            <button onclick="openCustomPageEditor('${escapeAttr(p.id)}')" class="px-3 py-1.5 rounded-lg border border-white/[0.1] hover:border-[#C5A989] text-xs text-[#F4F1EA]">Edit</button>
+            <button onclick="deleteCustomPage('${escapeAttr(p.id)}')" class="px-3 py-1.5 rounded-lg border border-red-400/25 text-red-300 hover:bg-red-500/10 text-xs">Delete</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    /* ---------------------------------------------------------------------
+       CHAPTER MANAGEMENT
+    --------------------------------------------------------------------- */
+    function openChapterEditor(idx = -1) {
+      renderCoverPicker();
+      const form = document.getElementById('chapter-editor-form');
+      form.classList.remove('hidden');
+      document.getElementById('ch-index').value = String(idx);
+      const chapters = getChapters();
+
+      if (idx >= 0 && chapters[idx]) {
+        const ch = chapters[idx];
+        document.getElementById('chapter-form-title').textContent = `Edit Chapter ${ch.num}`;
+        document.getElementById('ch-num').value = ch.num;
+        document.getElementById('ch-name').value = ch.name;
+        document.getElementById('ch-mood').value = ch.mood;
+        document.getElementById('ch-short').value = ch.short;
+        document.getElementById('ch-research').value = ch.research || '';
+        document.getElementById('ch-cover').value = ch.cover;
+        document.getElementById('ch-cover-preview').src = resolveAssetUrl(ch.cover);
+      } else {
+        document.getElementById('chapter-form-title').textContent = 'Add New Chapter';
+        form.reset();
+        document.getElementById('ch-index').value = '-1';
+        document.getElementById('ch-num').value = String(chapters.length + 1).padStart(2, '0');
+        document.getElementById('ch-cover').value = COVER_PRESETS[0].url;
+        document.getElementById('ch-cover-preview').src = resolveAssetUrl(COVER_PRESETS[0].url);
+      }
+      form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function closeChapterEditor() {
+      document.getElementById('chapter-editor-form')?.classList.add('hidden');
+    }
+
+    async function sbSyncChapters() {
+      if (!sb || !currentSession) return;
+      const chapters = getChapters();
+      const rows = chapters.map((c, i) => toChapterRow(c, i));
+      await sb.from('chapters').upsert(rows);
+      const { data: existing } = await sb.from('chapters').select('id');
+      const keepIds = new Set(rows.map(r => r.id));
+      const toDelete = (existing || []).map(x => x.id).filter(id => !keepIds.has(id));
+      if (toDelete.length > 0) await sb.from('chapters').delete().in('id', toDelete);
+    }
+
+    async function saveChapter(e) {
+      e.preventDefault();
+      const idx = parseInt(document.getElementById('ch-index').value, 10);
+      const chapters = getChapters();
+      const newName = document.getElementById('ch-name').value.trim();
+      const payload = {
+        num: document.getElementById('ch-num').value.trim() || String(chapters.length + 1).padStart(2, '0'),
+        name: newName,
+        mood: document.getElementById('ch-mood').value.trim(),
+        short: document.getElementById('ch-short').value.trim(),
+        research: document.getElementById('ch-research').value.trim(),
+        cover: document.getElementById('ch-cover').value.trim() || COVER_PRESETS[0].url,
+        objectPos: (idx >= 0 && chapters[idx]?.objectPos) ? chapters[idx].objectPos : 'object-center'
+      };
+
+      if (idx >= 0 && chapters[idx]) {
+        const oldName = chapters[idx].name;
+        chapters[idx] = { id: chapters[idx].id || `ch-${idx + 1}`, ...payload };
+        if (oldName !== newName) {
+          for (const a of state.articles) {
+            if (a.category === oldName) { a.category = newName; await sbUpsertArticle(a, 'Published'); }
+          }
+          for (const d of state.drafts) {
+            if (d.category === oldName) { d.category = newName; await sbUpsertArticle(d, d.status || 'Draft'); }
+          }
+        }
+        showToast(`Chapter "${newName}" updated`);
+      } else {
+        chapters.push({ id: 'ch-' + Date.now(), ...payload });
+        showToast(`Added Chapter ${payload.num}: ${newName}`);
+      }
+      await sbSyncChapters();
+      closeChapterEditor();
+      refreshAdminData();
+    }
+
+    async function deleteChapter(idx) {
+      const chapters = getChapters();
+      if (chapters.length <= 1) {
+        showToast('At least one chapter must remain.');
+        return;
+      }
+      const removed = chapters.splice(idx, 1)[0];
+      await sbSyncChapters();
+      refreshAdminData();
+      showToast(`Removed chapter "${removed.name}"`);
+    }
+
+    function renderAdminChapters() {
+      const grid = document.getElementById('admin-chapters-grid');
+      if (!grid) return;
+      const chapters = getChapters();
+      if (chapters.length === 0) {
+        grid.innerHTML = `<div class="col-span-full p-8 text-center text-xs text-[#8E929E] italic">No chapters found in database.</div>`;
+        return;
+      }
+      grid.innerHTML = chapters.map((exp, idx) => {
+        const count = state.articles.filter(a => a.category === exp.name).length;
+        return `
+          <div class="p-5 rounded-xl bg-[#171A23] border border-white/[0.07] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="flex items-center gap-3.5 min-w-0">
+              <img src="${escapeAttr(resolveAssetUrl(exp.cover))}" loading="lazy" data-fallback="${escapeAttr(getFallbackImg(exp.cover))}" onerror="handleImgFallback(this)" class="w-12 h-12 rounded-lg object-cover border border-white/[0.08] shrink-0" alt="${escapeAttr(exp.name)}" />
+              <div class="min-w-0">
+                <div class="flex items-center gap-2 text-xs text-[#C5A989]">
+                  <span>Chapter ${escapeHTML(exp.num)}</span>
+                  <span class="text-[#787C89]">· ${count} posts</span>
+                </div>
+                <div class="text-sm font-semibold text-[#F4F1EA] truncate">${escapeHTML(exp.name)}</div>
+                <div class="text-xs text-[#8E929E] truncate">${escapeHTML(exp.short)}</div>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 self-end sm:self-center shrink-0">
+              <button onclick="openChapterEditor(${idx})" class="px-3 py-1.5 rounded-lg border border-white/[0.1] hover:border-[#C5A989] text-xs text-[#F4F1EA]">Edit</button>
+              <button onclick="deleteChapter(${idx})" class="px-3 py-1.5 rounded-lg border border-red-400/25 text-red-300 hover:bg-red-500/10 text-xs">Delete</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    /* ---------------------------------------------------------------------
+       CONTACT INBOX
+    --------------------------------------------------------------------- */
+    function setInboxFilter(f) {
+      inboxFilter = f;
+      renderAdminInbox();
+    }
+
+    async function toggleMessageRead(id) {
+      const m = state.messages.find(x => x.id === id);
+      if (!m) return;
+      m.read = !m.read;
+      if (sb && currentSession) await sb.from('messages').update({ read: m.read }).eq('id', id);
+      refreshAdminData();
+      showToast(m.read ? 'Marked as read' : 'Marked as unread');
+    }
+
+    async function deleteInboxMessage(id) {
+      state.messages = state.messages.filter(x => x.id !== id);
+      if (sb && currentSession) await sb.from('messages').delete().eq('id', id);
+      refreshAdminData();
+      showToast('Message deleted');
+    }
+
+    function renderAdminInbox() {
+      document.querySelectorAll('.ibf-btn').forEach(b => {
+        const active = b.getAttribute('data-ibf') === inboxFilter;
+        b.classList.toggle('bg-[#C5A989]', active);
+        b.classList.toggle('text-[#10131C]', active);
+        b.classList.toggle('border-transparent', active);
+        b.classList.toggle('text-[#A3A5AE]', !active);
+      });
+
+      const list = document.getElementById('admin-inbox-list');
+      if (!list) return;
+      const filtered = state.messages.filter(m => {
+        if (inboxFilter === 'Unread') return !m.read;
+        if (inboxFilter === 'Read') return !!m.read;
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        list.innerHTML = `<div class="p-8 rounded-xl bg-[#171A23] border border-white/[0.07] text-center text-xs text-[#8E929E] italic">No ${inboxFilter === 'All' ? '' : escapeHTML(inboxFilter.toLowerCase()) + ' '}messages in your inbox.</div>`;
+        return;
+      }
+
+      list.innerHTML = filtered.map(m => `
+        <div class="p-5 sm:p-6 rounded-xl bg-[#171A23] border ${m.read ? 'border-white/[0.06] opacity-85' : 'border-[#C5A989]/40'} space-y-3.5">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div class="flex items-center gap-2.5">
+              ${!m.read ? `<span class="w-2 h-2 rounded-full bg-[#C5A989]" title="Unread"></span>` : ''}
+              <span class="font-semibold text-[#F4F1EA]">${escapeHTML(m.name)}</span>
+              ${m.email ? `<a href="mailto:${escapeAttr(m.email)}" class="text-[#C5A989] hover:underline">${escapeHTML(m.email)}</a>` : ''}
+            </div>
+            <span class="text-[#8E929E]">${escapeHTML(m.date)}</span>
+          </div>
+          <p class="text-sm text-[#A3A5AE] leading-relaxed bg-[#111319] p-4 rounded-xl border border-white/[0.06] whitespace-pre-line">${escapeHTML(m.message)}</p>
+          <div class="flex flex-wrap justify-end gap-2">
+            ${m.email ? `<a href="mailto:${escapeAttr(m.email)}?subject=Re:%20NoEntity" class="px-3.5 py-1.5 rounded-lg border border-white/[0.1] hover:border-[#C5A989] text-xs text-[#C5A989]">Reply ↗</a>` : ''}
+            <button onclick="toggleMessageRead('${escapeAttr(m.id)}')" class="px-3.5 py-1.5 rounded-lg border border-white/[0.1] hover:border-[#C5A989] text-xs text-[#F4F1EA]">${m.read ? 'Mark Unread' : 'Mark as Read'}</button>
+            <button onclick="deleteInboxMessage('${escapeAttr(m.id)}')" class="px-3.5 py-1.5 rounded-lg border border-red-400/25 text-red-300 hover:bg-red-500/10 text-xs">Delete</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    /* ---------------------------------------------------------------------
+       MEMBERS / SUBSCRIBERS
+    --------------------------------------------------------------------- */
+    function renderAdminSubscribers(q = '') {
+      const query = q.trim().toLowerCase();
+      const rows = state.subscribers.filter(s => !query || s.email.toLowerCase().includes(query));
+      const tbody = document.getElementById('admin-sub-tbody');
+      if (rows.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="4" class="py-8 text-center text-xs text-[#8E929E] italic">No members found.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = rows.map(s => `
+        <tr class="hover:bg-white/[0.02]">
+          <td class="py-3.5 px-5 font-medium text-[#F4F1EA]">${escapeHTML(s.email)}</td>
+          <td class="py-3.5 px-5"><span class="px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 text-[11px]">${escapeHTML(s.tier || 'Early Free')}</span></td>
+          <td class="py-3.5 px-5 text-[#8E929E] text-xs">${escapeHTML(s.date)}</td>
+          <td class="py-3.5 px-5 text-right"><button onclick="removeSubscriber('${escapeAttr(s.email)}')" class="text-xs text-[#8E929E] hover:text-red-400">Remove</button></td>
+        </tr>
+      `).join('');
+    }
+
+    async function addManualMember(e) {
+      e.preventDefault();
+      const inp = document.getElementById('manual-member-email');
+      const email = inp.value.trim().toLowerCase();
+      if (!email) return;
+      if (!state.subscribers.some(s => s.email === email)) {
+        const date = new Date().toISOString().split('T')[0];
+        if (sb && currentSession) {
+          const { error } = await sb.from('subscribers').upsert({ email, tier: 'Early Free', joined_date: date });
+          if (error) { showToast('Could not add member: ' + error.message); return; }
+        }
+        state.subscribers.unshift({ email, tier: 'Early Free', date });
+        refreshAdminData();
+        showToast('Member added');
+      }
+      inp.value = '';
+    }
+
+    async function removeSubscriber(email) {
+      state.subscribers = state.subscribers.filter(s => s.email !== email);
+      if (sb && currentSession) await sb.from('subscribers').delete().eq('email', email);
+      refreshAdminData();
+      showToast('Member removed');
+    }
+
+    function exportSubscribersCSV() {
+      const rows = [['Email', 'Tier', 'Joined Date'], ...state.subscribers.map(s => [s.email, s.tier || 'Early Free', s.date])];
+      const csv = rows.map(r => r.map(v => `"${String(v || '').replace(/"/g, '""')}"`).join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `noentity_members_${new Date().toISOString().split('T')[0]}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast('Exported Members CSV');
+    }
+
+    /* ---------------------------------------------------------------------
+       MEDIA LIBRARY
+    --------------------------------------------------------------------- */
+    function renderAdminMedia() {
+      const upWrap = document.getElementById('admin-uploaded-media-wrap');
+      const upGrid = document.getElementById('admin-uploaded-media-grid');
+      const upCount = document.getElementById('uploaded-media-count');
+      if (upWrap && upGrid) {
+        const uploaded = state.uploadedMedia || [];
+        upWrap.classList.toggle('hidden', uploaded.length === 0);
+        if (upCount) upCount.textContent = `${uploaded.length} ${uploaded.length === 1 ? 'image' : 'images'}`;
+        upGrid.innerHTML = uploaded.map((m, idx) => `
+          <div onclick="copyUploadedMedia(${idx})" class="group cursor-pointer rounded-xl overflow-hidden bg-[#171A23] border border-[#C5A989]/30 hover:border-[#C5A989] transition-all">
+            <div class="relative aspect-[16/10] overflow-hidden img-fallback-bg">
+              <img src="${escapeAttr(m.url)}" loading="lazy" alt="${escapeAttr(m.label)}" class="w-full h-full object-cover opacity-90 group-hover:scale-105 transition-transform duration-500" />
+              <button type="button" onclick="deleteUploadedMedia('${escapeAttr(m.id)}', event)" title="Delete uploaded image" class="absolute top-2 right-2 px-2 py-0.5 rounded-md bg-black/75 text-[10px] text-red-300 hover:bg-red-500/80 hover:text-white">✕</button>
+            </div>
+            <div class="p-3 flex items-center justify-between gap-2">
+              <span class="text-xs text-[#F4F1EA] truncate">${escapeHTML(m.label)}</span>
+              <span class="text-[10px] text-[#C5A989] shrink-0">Copy</span>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      const grid = document.getElementById('admin-media-grid');
+      if (!grid) return;
+      grid.innerHTML = COVER_PRESETS.map(c => `
+        <div onclick="copyMediaPath('${escapeAttr(c.url)}')" class="group cursor-pointer rounded-xl overflow-hidden bg-[#171A23] border border-white/[0.07] hover:border-[#C5A989] transition-all">
+          <div class="aspect-[16/10] overflow-hidden img-fallback-bg">
+            <img src="${escapeAttr(resolveAssetUrl(c.url))}" loading="lazy" decoding="async" data-fallback="${escapeAttr(c.fallback)}" onerror="handleImgFallback(this)" alt="${escapeAttr(c.label)}" class="w-full h-full object-cover opacity-85 group-hover:scale-105 transition-transform duration-500" />
+          </div>
+          <div class="p-3 flex items-center justify-between gap-2">
+            <span class="text-xs text-[#F4F1EA] truncate">${escapeHTML(c.label)}</span>
+            <span class="text-[10px] text-[#C5A989]">Copy</span>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function copyUploadedMedia(idx) {
+      const m = (state.uploadedMedia || [])[idx];
+      if (m) copyMediaPath(m.url, `Copied uploaded image "${m.label}"`);
+    }
+
+    async function copyMediaPath(path, customToast = null) {
+      try {
+        await navigator.clipboard.writeText(path);
+      } catch {
+        const input = document.createElement('input');
+        input.value = path;
+        document.body.appendChild(input);
+        input.select();
+        document.execCommand('copy');
+        document.body.removeChild(input);
+      }
+      showToast(customToast || `Copied: ${path}`);
+    }
+
+    /* ---------------------------------------------------------------------
+       SECRET-FREE BACKUP & RESTORE
+    --------------------------------------------------------------------- */
+    function exportFullBackup() {
+      const safeBackupState = {
+        heroHeadline: state.heroHeadline,
+        heroSubtext: state.heroSubtext,
+        pinnedArticleId: state.pinnedArticleId || null,
+        pageContent: state.pageContent || {},
+        promptCounts: state.promptCounts || [0, 0, 0, 0],
+        chapters: state.chapters || [],
+        articles: state.articles || [],
+        drafts: state.drafts || [],
+        submissions: state.submissions || [],
+        messages: state.messages || [],
+        subscribers: state.subscribers || [],
+        newsletters: state.newsletters || [],
+        customPages: state.customPages || [],
+        uploadedMedia: state.uploadedMedia || []
+      };
+      const backup = {
+        app: 'NoEntity Studio',
+        version: 'v7-hardened',
+        exportedAt: new Date().toISOString(),
+        containsSecrets: false,
+        state: safeBackupState
+      };
+      const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `noentity-backup-${new Date().toISOString().split('T')[0]}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast('Secret-free backup JSON downloaded');
+    }
+
+    function importFullBackup(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async ev => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          const imported = parsed && parsed.state && typeof parsed.state === 'object' ? parsed.state : parsed;
+          if (!imported || !Array.isArray(imported.articles)) {
+            showToast('Invalid backup file — missing stories array.');
+            return;
+          }
+          // Strip legacy secret fields if importing an older backup
+          delete imported.adminPassword;
+          delete imported.secretHash;
+
+          state = { ...state, ...imported };
+          if (sb && currentSession) {
+            const allArts = [
+              ...(state.articles || []).map((a, i) => toArticleRow(a, 'Published', i)),
+              ...(state.drafts || []).map((d, i) => toArticleRow(d, d.status || 'Draft', i))
+            ];
+            await Promise.all([
+              sbSyncSettings(),
+              sbSyncChapters(),
+              allArts.length ? sb.from('articles').upsert(allArts) : Promise.resolve(),
+              (state.customPages || []).length ? sb.from('custom_pages').upsert(state.customPages.map(p => ({
+                id: p.id, title: p.title, slug: p.slug, eyebrow: p.eyebrow || '',
+                body: p.body || '', show_in_nav: p.showInNav !== false, updated_at: p.updatedAt || ''
+              }))) : Promise.resolve(),
+              (state.newsletters || []).length ? sb.from('newsletters').upsert(state.newsletters) : Promise.resolve()
+            ]);
+          }
+          refreshAdminData();
+          showToast(`Backup restored (${state.articles.length} stories)`);
+        } catch {
+          showToast('Could not read backup JSON file.');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    }
+
+    /* ---------------------------------------------------------------------
+       INIT STUDIO AUTH SESSION
+    --------------------------------------------------------------------- */
+    window.addEventListener('DOMContentLoaded', async () => {
+      if (!sb) {
+        showAuthError('Supabase SDK or config.js failed to load.');
+        return;
+      }
+      const { data } = await sb.auth.getSession();
+      if (data && data.session) {
+        await verifyAdminAccess(data.session);
+      } else {
+        showGate();
+      }
+      sb.auth.onAuthStateChange((event) => {
+        if (event === 'SIGNED_OUT') showGate();
+      });
+    });
+  </script>
+</body>
+</html>
