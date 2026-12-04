@@ -337,17 +337,25 @@
               </select>
             </div>
           </div>
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div>
-              <label class="block text-[11px] uppercase tracking-wider text-[#A3A5AE] mb-1.5">Chapter *</label>
+              <label for="ed-story-type" class="block text-[11px] uppercase tracking-wider text-[#A3A5AE] mb-1.5">Story Type *</label>
+              <select id="ed-story-type" class="w-full px-4 py-2.5 rounded-xl bg-[#111319] border border-white/[0.09] text-sm text-[#F4F1EA]">
+                <option value="composite">Composite (default)</option>
+                <option value="founder">Founder</option>
+                <option value="reader">Reader</option>
+              </select>
+            </div>
+            <div>
+              <label for="ed-category" class="block text-[11px] uppercase tracking-wider text-[#A3A5AE] mb-1.5">Chapter *</label>
               <select id="ed-category" class="w-full px-4 py-2.5 rounded-xl bg-[#111319] border border-white/[0.09] text-sm text-[#F4F1EA]"></select>
             </div>
             <div>
-              <label class="block text-[11px] uppercase tracking-wider text-[#A3A5AE] mb-1.5">Author / Pseudonym</label>
-              <input type="text" id="ed-author" value="Editorial Desk" class="w-full px-4 py-2.5 rounded-xl bg-[#111319] border border-white/[0.09] text-sm text-[#F4F1EA]" />
+              <label for="ed-author" class="block text-[11px] uppercase tracking-wider text-[#A3A5AE] mb-1.5">Author / Pseudonym</label>
+              <input type="text" id="ed-author" value="NoEntity Editorial" class="w-full px-4 py-2.5 rounded-xl bg-[#111319] border border-white/[0.09] text-sm text-[#F4F1EA]" />
             </div>
             <div>
-              <label class="block text-[11px] uppercase tracking-wider text-[#A3A5AE] mb-1.5">Reading Time</label>
+              <label for="ed-readtime" class="block text-[11px] uppercase tracking-wider text-[#A3A5AE] mb-1.5">Reading Time</label>
               <input type="text" id="ed-readtime" value="7 min read" class="w-full px-4 py-2.5 rounded-xl bg-[#111319] border border-white/[0.09] text-sm text-[#F4F1EA]" />
             </div>
           </div>
@@ -778,6 +786,27 @@
     </main>
   </div>
 
+  <!-- Moderation Approval Byline Modal -->
+  <div id="approve-byline-modal" role="dialog" aria-modal="true" aria-labelledby="approve-byline-title" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <form onsubmit="confirmApproveSub(event)" class="w-full max-w-md rounded-2xl bg-[#171A23] border border-white/[0.1] p-6 space-y-4 shadow-2xl">
+      <div class="space-y-1">
+        <span class="text-[10px] uppercase tracking-[0.22em] text-[#C5A989]">Approve Reader Story</span>
+        <h3 id="approve-byline-title" class="font-display text-2xl text-[#F4F1EA]">Set Byline Before Publishing</h3>
+        <p class="text-xs text-[#8E929E]">Story type will be set to <strong class="text-[#F4F1EA]">Reader</strong> (Shared by a reader · lightly edited for clarity).</p>
+      </div>
+      <input type="hidden" id="approve-sub-id" />
+      <div>
+        <label for="approve-byline-input" class="block text-[11px] uppercase tracking-wider text-[#A3A5AE] mb-1.5">Byline / Pseudonym</label>
+        <input type="text" id="approve-byline-input" maxlength="80" placeholder="Anonymous" class="w-full px-4 py-2.5 rounded-xl bg-[#111319] border border-white/[0.09] text-sm text-[#F4F1EA] focus:outline-none focus:border-[#C5A989]" />
+        <p class="text-[11px] text-[#8E929E] mt-1">Leave blank to publish as “Anonymous”.</p>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" onclick="closeApproveBylineModal()" class="px-4 py-2 rounded-xl border border-white/[0.1] text-xs text-[#A3A5AE] hover:text-[#F4F1EA]">Cancel</button>
+        <button type="submit" class="px-5 py-2 rounded-xl bg-[#C5A989] text-[#10131C] text-xs font-semibold hover:opacity-90">Publish as Reader Story</button>
+      </div>
+    </form>
+  </div>
+
   <script src="/config.js"></script>
   <script src="/stories-data.js"></script>
   <script>
@@ -791,7 +820,8 @@
       sanitizeExternalUrl,
       escapeHTML,
       escapeAttr,
-      slugify
+      slugify,
+      normalizeStoryType
     } = window.NOENTITY_DATA;
 
     const CFG = window.NOENTITY_CONFIG || {};
@@ -850,7 +880,7 @@
         fields: [
           { key: 'stories.eyebrow', label: 'Page label', type: 'text', defaultVal: 'The Archive' },
           { key: 'stories.title', label: 'Page heading', type: 'text', defaultVal: 'Things We Rarely Talk About' },
-          { key: 'stories.intro', label: 'Intro text', type: 'inline', defaultVal: 'Long-form reflections, lived observations, and quiet research context across chapters of inner life.' }
+          { key: 'stories.intro', label: 'Intro text', type: 'inline', defaultVal: 'Long-form reflections, observations, and quiet research context across chapters of inner life.' }
         ]
       },
       about: {
@@ -1067,9 +1097,10 @@
         id: a.id,
         slug: a.slug || slugify(a.title),
         status: status || a.status || 'Published',
+        story_type: normalizeStoryType(a.storyType || a.story_type),
         title: a.title || '',
         category: a.category || 'Overthinking',
-        author: a.author || 'Editorial Desk',
+        author: a.author || 'NoEntity Editorial',
         read_time: a.readTime || '7 min read',
         date: a.date || '',
         resonances: Number(a.resonances || 0),
@@ -1089,9 +1120,10 @@
         id: r.id,
         slug: r.slug || slugify(r.title),
         status: r.status || 'Published',
+        storyType: normalizeStoryType(r.story_type || r.storyType),
         title: r.title || '',
         category: r.category || 'Overthinking',
-        author: r.author || 'Editorial Desk',
+        author: r.author || 'NoEntity Editorial',
         readTime: r.read_time || '7 min read',
         date: r.date || '',
         resonances: Number(r.resonances || 0),
@@ -1657,6 +1689,7 @@
         document.getElementById('editor-form-title').textContent = 'Edit Story';
         document.getElementById('ed-id').value = a.id;
         document.getElementById('ed-status').value = a.status || 'Published';
+        document.getElementById('ed-story-type').value = normalizeStoryType(a.storyType);
         document.getElementById('ed-title').value = a.title;
         document.getElementById('ed-category').value = a.category;
         document.getElementById('ed-author').value = a.author;
@@ -1674,7 +1707,8 @@
         document.getElementById('ed-id').value = '';
         form.reset();
         document.getElementById('ed-status').value = 'Published';
-        document.getElementById('ed-author').value = 'Editorial Desk';
+        document.getElementById('ed-story-type').value = 'composite';
+        document.getElementById('ed-author').value = 'NoEntity Editorial';
         document.getElementById('ed-readtime').value = '7 min read';
         document.getElementById('ed-image').value = COVER_PRESETS[0].url;
         document.getElementById('ed-pinned').checked = false;
@@ -1709,11 +1743,16 @@
       const wantsPin = document.getElementById('ed-pinned').checked;
       const title = document.getElementById('ed-title').value.trim();
 
+      const storyType = normalizeStoryType(document.getElementById('ed-story-type').value);
+      const rawAuthor = document.getElementById('ed-author').value.trim();
+      const defaultAuthor = storyType === 'founder' ? 'The founder' : storyType === 'reader' ? 'Anonymous' : 'NoEntity Editorial';
+
       const payload = {
         title,
         slug: slugify(title),
+        storyType,
         category: document.getElementById('ed-category').value,
-        author: document.getElementById('ed-author').value.trim() || 'Editorial Desk',
+        author: rawAuthor || defaultAuthor,
         readTime: document.getElementById('ed-readtime').value.trim() || '7 min read',
         image: document.getElementById('ed-image').value.trim(),
         excerpt: document.getElementById('ed-excerpt').value.trim(),
@@ -1915,7 +1954,7 @@
       }).join('');
     }
 
-    async function approveSub(id) {
+    function approveSub(id) {
       const sub = state.submissions.find(s => s.id === id);
       if (!sub) return;
       if (hasCrisisLanguage(sub)) {
@@ -1923,15 +1962,34 @@
           return;
         }
       }
+      document.getElementById('approve-sub-id').value = sub.id;
+      document.getElementById('approve-byline-input').value = sub.pseudonym || '';
+      document.getElementById('approve-byline-modal').classList.remove('hidden');
+      document.getElementById('approve-byline-input').focus();
+    }
+
+    function closeApproveBylineModal() {
+      document.getElementById('approve-byline-modal').classList.add('hidden');
+    }
+
+    async function confirmApproveSub(e) {
+      e.preventDefault();
+      const id = document.getElementById('approve-sub-id').value;
+      const byline = document.getElementById('approve-byline-input').value.trim() || 'Anonymous';
+      closeApproveBylineModal();
+
+      const sub = state.submissions.find(s => s.id === id);
+      if (!sub) return;
       sub.status = 'Approved';
       const paragraphs = (sub.body || '').split(/\n\s*\n/).filter(Boolean);
       const newArt = {
         id: 'art-' + Date.now(),
         slug: slugify(sub.title) + '-' + String(Date.now()).slice(-4),
         status: 'Published',
+        storyType: 'reader',
         title: sub.title,
         category: sub.category,
-        author: sub.pseudonym || 'Anonymous',
+        author: byline,
         readTime: `${Math.max(2, Math.ceil((sub.body || '').split(/\s+/).length / 180))} min read`,
         date: new Date().toLocaleDateString('en-US', { month: 'long', day: '2-digit', year: 'numeric' }),
         resonances: 0,
@@ -1947,7 +2005,7 @@
         await sbUpsertArticle(newArt, 'Published');
       }
       refreshAdminData();
-      showToast('Approved and published to live Stories');
+      showToast('Approved as Reader story and published live');
     }
 
     async function rejectSub(id) {
