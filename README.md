@@ -70,7 +70,7 @@ Both `insider@noentity.com` (The Quiet Letter) and `hello@noentity.com` (contact
 - [ ] **Custom Return-Path / Bounce Domain**: Configure the provider's CNAME if required (e.g., `send.noentity.com`).
 
 ### Unsubscribe & Double Opt-In
-- Every newsletter draft in Owner Studio includes the sender identity (`NoEntity · [LEGAL NAME / OWNER] · hello@noentity.com`) and the one-click unsubscribe URL `https://noentity.com/unsubscribe?email={{email}}&token={{unsubscribe_token}}`.
+- Every newsletter draft in Owner Studio includes the sender identity (`NoEntity · insider@noentity.com · hello@noentity.com`) and the one-click unsubscribe URL `https://noentity.com/unsubscribe?email={{email}}&token={{unsubscribe_token}}`.
 - The `/unsubscribe` page calls `public.unsubscribe_member(p_email, p_token)` in Supabase to remove the subscriber immediately without exposing any other subscriber emails.
 - **TODO (Double Opt-In):** When connecting Resend or Brevo via a Supabase Edge Function, add a `confirmed boolean default false` column on `subscribers`, send a verification email containing a confirmation link on signup, and filter live dispatches to `confirmed = true`.
 
