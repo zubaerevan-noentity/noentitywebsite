@@ -1,0 +1,49 @@
+# =====================================================================
+# NoEntity Apache / Hostinger Security & Clean URL Routing
+# =====================================================================
+
+Options -Indexes
+
+# Block direct HTTP access to sensitive files and directories
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteRule ^\.env - [F,L]
+  RewriteRule ^\.git - [F,L]
+  RewriteRule ^supabase/ - [F,L]
+  RewriteRule \.(sql|md|example)$ - [F,L,NC]
+</IfModule>
+
+<FilesMatch "^\.(env|git|htaccess)">
+  <IfModule mod_authz_core.c>
+    Require all denied
+  </IfModule>
+</FilesMatch>
+
+# Security Headers
+<IfModule mod_headers.c>
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  Header always set X-Frame-Options "DENY"
+  Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
+  Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://images.unsplash.com https://*.supabase.co; connect-src 'self' https://*.supabase.co wss://*.supabase.co; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; object-src 'none';"
+</IfModule>
+
+# Custom 404 document
+ErrorDocument 404 /404.html
+
+# Clean SPA URL routing for real paths (/explore, /stories/..., /about, etc.)
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteBase /
+
+  # Allow studio/ to resolve to studio/index.html
+  RewriteRule ^studio/?$ studio/index.html [L]
+
+  # Serve existing files and directories directly
+  RewriteCond %{REQUEST_FILENAME} -f [OR]
+  RewriteCond %{REQUEST_FILENAME} -d
+  RewriteRule ^ - [L]
+
+  # Known public application routes serve index.html
+  RewriteRule ^(explore|stories(/[^/]+)?|about|subscribe|unsubscribe|contact|privacy|terms|page/[^/]+)/?$ index.html [L]
+</IfModule>
