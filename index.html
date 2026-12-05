@@ -383,7 +383,7 @@
         <div class="max-w-7xl mx-auto px-5 sm:px-6 lg:px-10 py-24 sm:py-32 space-y-14">
           <div class="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-hairline pb-8">
             <div class="space-y-3 max-w-2xl">
-              <span class="text-[11px] uppercase tracking-[0.26em] text-gold"><span data-pc="home.chaptersEyebrow">Explore Experiences</span> · <span id="home-chapters-count">10 Chapters</span></span>
+              <span class="text-[11px] uppercase tracking-[0.26em] text-gold"><span data-pc="home.chaptersEyebrow">Explore Experiences</span> · <span id="home-chapters-count">Chapters</span></span>
               <h2 data-pc="home.chaptersTitle" class="font-display text-4xl sm:text-5xl font-light text-primary leading-tight">
                 Inner worlds you rarely hear spoken aloud.
               </h2>
@@ -404,7 +404,7 @@
               <h2 data-pc="home.storiesTitle" class="font-display text-4xl sm:text-5xl font-light text-primary">Things We Rarely Talk About</h2>
             </div>
             <a href="/stories" onclick="return routeClick(event, '/stories')" class="text-xs uppercase tracking-[0.2em] text-gold hover:underline self-start md:self-end">
-              Read all <span id="home-stories-count">50</span> stories →
+              Read all stories →
             </a>
           </div>
 
@@ -503,7 +503,7 @@
         <div class="max-w-7xl mx-auto px-5 sm:px-6 lg:px-10 space-y-16">
           <div class="max-w-3xl space-y-4">
             <span data-pc="explore.eyebrow" class="text-[11px] uppercase tracking-[0.26em] text-gold">Explore Experiences</span>
-            <h1 data-pc="explore.title" class="font-display text-5xl sm:text-6xl font-light text-primary leading-tight">Ten quiet rooms of inner life.</h1>
+            <h1 data-pc="explore.title" class="font-display text-5xl sm:text-6xl font-light text-primary leading-tight">Quiet rooms of inner life.</h1>
             <p data-pc="explore.intro" data-pc-type="inline" class="text-base text-secondary leading-relaxed">
               None of these are diagnoses or labels to trap you. They are simply recognizable patterns of human inner experience—named gently so you can see you are not alone.
             </p>
@@ -807,7 +807,7 @@
                 <h2 data-pc="subscribe.freeTitle" class="font-display text-3xl text-primary">Early Member</h2>
                 <div class="font-display text-4xl text-primary">$0 <span class="text-sm font-sans text-secondary">/ free reader access</span></div>
                 <ul data-pc="subscribe.freeList" data-pc-type="list" class="space-y-2.5 text-sm text-secondary pt-2">
-                  <li>✦ Full access to all <span id="sub-stories-count">50</span> published stories and future essays</li>
+                  <li>✦ Full access to every published story and future essays</li>
                   <li>✦ Receive The Quiet Letter from insider@noentity.com</li>
                   <li>✦ Free reader membership with one-click unsubscribe anytime</li>
                 </ul>
@@ -915,7 +915,7 @@
 
             <p><strong class="text-primary">3. Why We Collect It &amp; Legal Basis:</strong> We process newsletter emails, submissions, and contact messages based on your explicit consent when submitting a form, so we can review submissions, respond to messages, or send The Quiet Letter. We rely on legitimate interests to maintain basic site security, prevent spam, and display aggregate anonymous resonance counts.</p>
 
-            <p><strong class="text-primary">4. Where Data Is Stored &amp; Third-Party Processors:</strong> Submitted forms, stories, messages, and subscriber records are stored in <strong>Supabase</strong> (our database processor). The website is hosted on <strong>Hostinger</strong>. Pages also load fonts and libraries from <strong>Google Fonts</strong>, <strong>jsDelivr</strong>, and <strong>Tailwind CDN</strong>, and selected photography from <strong>Unsplash</strong>. When live newsletter sending is enabled, subscriber emails will be processed by our email delivery provider (such as <strong>Resend</strong> or <strong>Brevo</strong>). Each provider processes technical metadata needed to deliver its service.</p>
+            <p><strong class="text-primary">4. Where Data Is Stored &amp; Third-Party Processors:</strong> Submitted forms, stories, messages, and subscriber records are stored in <strong>Supabase</strong> (our database processor). The website is hosted on <strong>Hostinger</strong>. Pages also load fonts and libraries from <strong>Google Fonts</strong>, <strong>jsDelivr</strong>, and <strong>Tailwind CDN</strong>, and selected photography from <strong>Unsplash</strong>. Subscriber emails are processed by our email delivery provider, <strong>Resend</strong>. Each provider processes technical metadata needed to deliver its service.</p>
 
             <p><strong class="text-primary">5. Sensitive Nature of Reflections:</strong> Submissions often touch deeply personal feelings and mental-health-adjacent experiences. Please do not include your real full name, address, phone number, or identifying details of other real people. NoEntity is a literary publication—not a medical clinic, therapist, or HIPAA-covered entity.</p>
 
@@ -1307,6 +1307,8 @@
       };
     }
 
+    let liveChaptersLoaded = false;
+
     async function syncPublicFromSupabase() {
       if (!sb) return;
       try {
@@ -1329,6 +1331,7 @@
         }
         if (Array.isArray(chRes.data) && chRes.data.length > 0) {
           state.chapters = chRes.data.map(fromChapterRow);
+          liveChaptersLoaded = true;
         }
         if (Array.isArray(artRes.data) && artRes.data.length > 0) {
           state.articles = artRes.data.map(fromArticleRow);
@@ -1467,8 +1470,8 @@
       home: { title: 'NoEntity. — A Home for Unspoken Inner Experiences', desc: 'NoEntity is a quiet, non-clinical literary publication and sanctuary for unspoken inner experiences—overthinking, vivid inner worlds, maladaptive daydreaming, and quiet minds.' },
       explore: {
         title: 'Explore Experiences — NoEntity.',
-        desc: 'Explore ten quiet chapters of unspoken human inner experience and find words for what you carry.',
-        jsonLd: { '@context': 'https://schema.org', '@type': 'WebPage', name: 'Explore Experiences — NoEntity.', url: `${SITE_URL}/explore`, description: 'Explore ten quiet chapters of unspoken human inner experience and find words for what you carry.' }
+        desc: 'Explore quiet chapters of unspoken human inner experience and find words for what you carry.',
+        jsonLd: { '@context': 'https://schema.org', '@type': 'WebPage', name: 'Explore Experiences — NoEntity.', url: `${SITE_URL}/explore`, description: 'Explore quiet chapters of unspoken human inner experience and find words for what you carry.' }
       },
       stories: {
         title: 'Stories Archive — NoEntity.',
@@ -1786,13 +1789,11 @@
       syncChapterSelects();
 
       const chCountEl = document.getElementById('home-chapters-count');
-      if (chCountEl) chCountEl.textContent = `${state.chapters.length} ${state.chapters.length === 1 ? 'Chapter' : 'Chapters'}`;
-      const stCountEl = document.getElementById('home-stories-count');
-      if (stCountEl) stCountEl.textContent = state.articles.length;
-      const subCountEl = document.getElementById('sub-stories-count');
-      if (subCountEl) subCountEl.textContent = state.articles.length;
-      const searchInp = document.getElementById('global-search-input');
-      if (searchInp) searchInp.placeholder = `Search ${state.articles.length} stories, feelings, or chapters...`;
+      if (chCountEl) {
+        chCountEl.textContent = liveChaptersLoaded
+          ? `${state.chapters.length} ${state.chapters.length === 1 ? 'Chapter' : 'Chapters'}`
+          : 'Chapters';
+      }
 
       state.promptCounts.forEach((cnt, i) => {
         const el = document.getElementById(`res-prompt-${i}`);
