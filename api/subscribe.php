@@ -37,13 +37,94 @@ if (trim((string)($input['website_url'] ?? '')) !== '') {
 }
 
 $email = strtolower(trim((string)($input['email'] ?? '')));
-if (strlen($email) < 5 || strlen($email) > 254 || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+if (strlen($email) < 5 || strlen($email) > 254 || !filter_var($email, FILTER_VALIDATE_EMAIL) || str_contains($email, '..')) {
     http_response_code(400);
-    echo json_encode(['ok' => false, 'error' => 'invalid_email']);
+    echo json_encode([
+        'ok' => false,
+        'error' => 'invalid_email',
+        'message' => 'Please enter a valid email address.',
+    ]);
     exit;
 }
 
-// Lightweight per-IP rate limiting (max 6 subscribe attempts per 15 minutes)
+$atPos = strrpos($email, '@');
+$localPart = $atPos !== false ? substr($email, 0, $atPos) : '';
+$domain = $atPos !== false ? substr($email, $atPos + 1) : '';
+if ($localPart === '' || $domain === '' || !str_contains($domain, '.')) {
+    http_response_code(400);
+    echo json_encode([
+        'ok' => false,
+        'error' => 'invalid_email',
+        'message' => 'Please enter a valid email address.',
+    ]);
+    exit;
+}
+
+// Catch common email provider typos with a friendly suggestion
+$typoMap = [
+    'gmial.com' => 'gmail.com',
+    'gamil.com' => 'gmail.com',
+    'gnail.com' => 'gmail.com',
+    'gmai.com' => 'gmail.com',
+    'gmal.com' => 'gmail.com',
+    'gmail.co' => 'gmail.com',
+    'gmail.con' => 'gmail.com',
+    'yaho.com' => 'yahoo.com',
+    'yahooo.com' => 'yahoo.com',
+    'yahoo.co' => 'yahoo.com',
+    'yahoo.con' => 'yahoo.com',
+    'hotmial.com' => 'hotmail.com',
+    'hotmail.con' => 'hotmail.com',
+    'outlok.com' => 'outlook.com',
+    'outllok.com' => 'outlook.com',
+    'outlook.con' => 'outlook.com',
+    'iclod.com' => 'icloud.com',
+    'icloud.con' => 'icloud.com',
+];
+if (isset($typoMap[$domain])) {
+    $suggested = $typoMap[$domain];
+    http_response_code(400);
+    echo json_encode([
+        'ok' => false,
+        'error' => 'typo_domain',
+        'message' => "Did you mean {$localPart}@{$suggested}? Please check your email spelling.",
+    ]);
+    exit;
+}
+
+// Block placeholder and disposable/temporary fake email domains
+$blockedDomains = [
+    'example.com', 'example.org', 'example.net', 'test.com', 'invalid.com',
+    'mailinator.com', 'tempmail.com', 'temp-mail.org', '10minutemail.com',
+    'guerrillamail.com', 'sharklasers.com', 'yopmail.com', 'trashmail.com',
+    'maildrop.cc', 'dispostable.com', 'fakeinbox.com', 'getnada.com',
+    'mohmal.com', 'throwawaymail.com',
+];
+if (in_array($domain, $blockedDomains, true)) {
+    http_response_code(400);
+    echo json_encode([
+        'ok' => false,
+        'error' => 'unaccepted_domain',
+        'message' => 'Please enter an active personal email address.',
+    ]);
+    exit;
+}
+
+// Verify the email domain actually has live DNS MX mail records
+$asciiDomain = function_exists('idn_to_ascii') ? (idn_to_ascii($domain) ?: $domain) : $domain;
+if (!function_exists('checkdnsrr') || !@checkdnsrr($asciiDomain . '.', 'MX')) {
+    if (function_exists('checkdnsrr')) {
+        http_response_code(400);
+        echo json_encode([
+            'ok' => false,
+            'error' => 'unregistered_domain',
+            'message' => 'This email domain is not registered to receive mail. Please enter a real email address.',
+        ]);
+        exit;
+    }
+}
+
+// Lightweight per-IP rate limiting (max 10 subscribe attempts per 15 minutes)
 $ip = (string)($_SERVER['REMOTE_ADDR'] ?? 'unknown');
 $rateFile = rtrim(sys_get_temp_dir(), '/\\') . '/noentity_sub_rl_' . hash('sha256', $ip) . '.json';
 $now = time();
@@ -55,7 +136,7 @@ if (is_file($rateFile)) {
         $timestamps = array_values(array_filter($stored, static fn($t) => is_int($t) && ($now - $t) < $window));
     }
 }
-if (count($timestamps) >= 6) {
+if (count($timestamps) >= 10) {
     http_response_code(429);
     echo json_encode(['ok' => false, 'error' => 'rate_limited']);
     exit;
@@ -234,4 +315,7 @@ HTML;
     );
 }
 
-echo json_encode(['ok' => true]);
+echo json_encode([
+    'ok' => true,
+    'already_subscribed' => !$isNew,
+]);

@@ -2385,6 +2385,7 @@
       if (btn) btn.disabled = true;
       try {
         let ok = false;
+        let alreadySubscribed = false;
 
         if (window.location.protocol === 'http:' || window.location.protocol === 'https:') {
           try {
@@ -2393,17 +2394,18 @@
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ email, website_url: '' })
             });
+            const apiData = await apiRes.json().catch(() => null);
             if (apiRes.status === 429) {
               showToast('Please wait a little before trying again.');
               return;
             }
             if (apiRes.status === 400) {
-              showToast('Please enter a valid email address.');
+              showToast((apiData && apiData.message) || 'Please enter a valid, registered email address.');
               return;
             }
-            if (apiRes.ok) {
-              const apiData = await apiRes.json().catch(() => null);
-              if (apiData && apiData.ok) ok = true;
+            if (apiRes.ok && apiData && apiData.ok) {
+              ok = true;
+              alreadySubscribed = Boolean(apiData.already_subscribed);
             }
           } catch {}
         }
@@ -2412,6 +2414,7 @@
           const rpcRes = await sb.rpc('subscribe_member', { p_email: email });
           if (!rpcRes.error && rpcRes.data && rpcRes.data.ok) {
             ok = true;
+            if (rpcRes.data.is_new === false) alreadySubscribed = true;
           } else {
             // Fallback to direct insert if RPC hasn't been migrated yet (handles duplicate PK 23505 gracefully)
             const insRes = await sb.from('subscribers').insert({
@@ -2419,14 +2422,21 @@
               tier: 'Early Free',
               joined_date: new Date().toISOString().split('T')[0]
             });
-            if (!insRes.error || insRes.error.code === '23505') {
+            if (!insRes.error) {
               ok = true;
+            } else if (insRes.error.code === '23505') {
+              ok = true;
+              alreadySubscribed = true;
             }
           }
         }
 
         if (!ok) {
           showToast('Unable to save your subscription right now. Please try again.');
+          return;
+        }
+        if (alreadySubscribed) {
+          showToast('This email is already subscribed to The Quiet Letter.');
           return;
         }
         markRateLimit('subscribe');
