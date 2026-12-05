@@ -11,7 +11,7 @@ NoEntity (`noentity.com`) is a quiet, non-clinical literary publication for unsp
 - `index.html` — Public website (`/`), with clean URL routing (`/explore`, `/stories`, `/stories/<slug>`, `/about`, `/subscribe`, `/unsubscribe`, `/contact`, `/privacy`, `/terms`, `/page/<slug>`). Contains **zero** admin UI or secrets.
 - `studio/index.html` — Private Owner Studio (`/studio/` or `studio.noentity.com`) protected by **Supabase Auth** (`email + password`) and `public.admin_users` RLS checks.
 - `config.js` — Public non-secret runtime config (`SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SITE_URL`). Never put `service_role` keys here.
-- `stories-data.js` — Shared 10 chapters, 50 initial essays, 22 local asset references, and XSS escaping helpers.
+- `stories-data.js` — Shared chapters, initial essays, curated local asset references, and XSS escaping helpers.
 - `images/` — 22 curated local photos + `favicon.svg` + `icon.webp`.
 - `.htaccess` — Apache/Hostinger security headers (`CSP`, `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options`, `Permissions-Policy`), sensitive file blocking, custom `404.html`, and clean URL rewrites.
 - `supabase/migrations/20261204_launch_readiness_rls.sql` — Idempotent migration hardening RLS on every table, adding `admin_users`, `resonance_events`, `subscribe_member` / `unsubscribe_member` RPCs, and dropping client-side password/secret-hash columns.

@@ -11,7 +11,7 @@ if ($cleanPath === '') {
 $routes = [
     '/explore' => [
         'title' => 'Explore Experiences — NoEntity.',
-        'desc' => 'Explore ten quiet chapters of unspoken human inner experience and find words for what you carry.',
+        'desc' => 'Explore quiet chapters of unspoken human inner experience and find words for what you carry.',
         'type' => 'website',
         'schemaType' => 'WebPage',
     ],
