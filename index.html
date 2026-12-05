@@ -57,10 +57,8 @@
           colors: {
             midnight: '#10131C',
             charcoal: '#191D28',
-            elevated: '#1F2433',
             ivory: '#F4F1EA',
             mutedGrey: '#A3A5AE',
-            lavender: '#9B91B8',
             warmGold: '#C5A989',
             bronze: '#9E7E58',
           }
@@ -74,6 +72,7 @@
       --bg-primary: #10131C;
       --bg-surface: #191D28;
       --bg-elevated: #1F2433;
+      --bg-elevated-card: rgba(31, 36, 51, 0.80);
       --text-primary: #F4F1EA;
       --text-secondary: #A3A5AE;
       --accent-gold: #C5A989;
@@ -89,14 +88,15 @@
       --bg-primary: #F4F1EA;
       --bg-surface: #EAE5DA;
       --bg-elevated: #FAF8F4;
+      --bg-elevated-card: #FAF8F4;
       --text-primary: #10131C;
       --text-secondary: #555966;
-      --accent-gold: #9E7E58;
-      --accent-lavender: #766B94;
+      --accent-gold: #7A5C38;
+      --accent-lavender: #5F547D;
       --link-accent: #7A5C38;
-      --border-hairline: rgba(16, 19, 28, 0.10);
-      --border-hover: rgba(158, 126, 88, 0.50);
-      --glass-nav: rgba(244, 241, 234, 0.86);
+      --border-hairline: rgba(16, 19, 28, 0.12);
+      --border-hover: rgba(122, 92, 56, 0.50);
+      --glass-nav: rgba(244, 241, 234, 0.88);
       --btn-text-on-gold: #FAF8F4;
     }
 
@@ -129,6 +129,13 @@
     .bg-primary { background-color: var(--bg-primary); }
     .bg-surface { background-color: var(--bg-surface); }
     .bg-elevated { background-color: var(--bg-elevated); }
+    .bg-elevated-card { background-color: var(--bg-elevated-card); }
+    .chapter-card-scrim {
+      background: linear-gradient(to top, rgba(16, 19, 28, 0.90), rgba(16, 19, 28, 0.55), rgba(16, 19, 28, 0.25));
+    }
+    html.light-theme .chapter-card-scrim {
+      background: linear-gradient(to top, rgba(244, 241, 234, 0.92), rgba(244, 241, 234, 0.68), rgba(244, 241, 234, 0.38));
+    }
     .text-primary { color: var(--text-primary); }
     .text-secondary { color: var(--text-secondary); }
     .text-gold { color: var(--accent-gold); }
@@ -304,11 +311,11 @@
         </nav>
 
         <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
-          <button onclick="toggleSearchOverlay(true)" aria-label="Search stories" class="p-2.5 rounded-full text-secondary hover:text-primary hover:bg-surface/60 transition-colors">
+          <button onclick="toggleSearchOverlay(true)" aria-label="Search stories" class="p-2.5 rounded-full text-secondary hover:text-primary hover:bg-[var(--bg-surface)] transition-colors">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"/></svg>
           </button>
 
-          <button onclick="toggleTheme()" aria-label="Toggle dark and light theme" class="p-2.5 rounded-full text-secondary hover:text-primary hover:bg-surface/60 transition-colors">
+          <button onclick="toggleTheme()" aria-label="Toggle dark and light theme" class="p-2.5 rounded-full text-secondary hover:text-primary hover:bg-[var(--bg-surface)] transition-colors">
             <svg id="theme-icon-sun" class="w-4 h-4 hidden" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2.25m6.364.386l-1.591 1.591M21 12h-2.25m-.386 6.364l-1.591-1.591M12 18.75V21m-4.773-4.227l-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0z"/></svg>
             <svg id="theme-icon-moon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M21.752 15.002A9.718 9.718 0 0118 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 003 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 009.002-5.998z"/></svg>
           </button>
@@ -322,7 +329,7 @@
       </div>
 
       <!-- Mobile Navigation Drawer -->
-      <div id="mobile-menu" class="hidden md:hidden bg-primary/95 backdrop-blur-xl border-b border-hairline px-6 py-6 space-y-4">
+      <div id="mobile-menu" class="hidden md:hidden bg-primary backdrop-blur-xl border-b border-hairline px-6 py-6 space-y-4">
         <div class="flex flex-col gap-3 text-base font-display">
           <a href="/" onclick="toggleMobileMenu(false); return routeClick(event, '/')" class="text-left py-1.5 text-primary hover:text-gold">Home</a>
           <a href="/explore" onclick="toggleMobileMenu(false); return routeClick(event, '/explore')" class="text-left py-1.5 text-primary hover:text-gold">Explore Experiences</a>
@@ -364,7 +371,7 @@
               Some thoughts, experiences, and inner worlds are hard to explain. But somewhere in the world, someone else may understand exactly what you mean.
             </p>
 
-            <p data-pc="home.heroTagline" class="text-xs sm:text-sm tracking-wide text-gold/90 font-normal">
+            <p data-pc="home.heroTagline" class="text-xs sm:text-sm tracking-wide text-gold font-normal">
               NoEntity is a place for the things people experience but rarely talk about.
             </p>
 
@@ -423,28 +430,28 @@
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-left max-w-3xl mx-auto">
-              <button onclick="tapResonancePrompt(0, this)" data-prompt-btn="0" class="p-6 rounded-2xl bg-elevated/80 border border-hairline hover:border-[var(--accent-gold)] transition-all space-y-3 group">
+              <button onclick="tapResonancePrompt(0, this)" data-prompt-btn="0" class="p-6 rounded-2xl bg-elevated-card border border-hairline hover:border-[var(--accent-gold)] transition-all space-y-3 group shadow-sm">
                 <p class="font-display text-xl text-primary group-hover:text-gold transition-colors">“Replaying a five-minute conversation for three hours after everyone else forgot it.”</p>
                 <div class="flex items-center justify-between text-xs text-secondary">
                   <span>Tap if you feel this too</span>
                   <span id="res-prompt-0" class="text-gold font-medium">Be the first</span>
                 </div>
               </button>
-              <button onclick="tapResonancePrompt(1, this)" data-prompt-btn="1" class="p-6 rounded-2xl bg-elevated/80 border border-hairline hover:border-[var(--accent-gold)] transition-all space-y-3 group">
+              <button onclick="tapResonancePrompt(1, this)" data-prompt-btn="1" class="p-6 rounded-2xl bg-elevated-card border border-hairline hover:border-[var(--accent-gold)] transition-all space-y-3 group shadow-sm">
                 <p class="font-display text-xl text-primary group-hover:text-gold transition-colors">“Pacing around a quiet room with headphones on, living inside a world no one knows exists.”</p>
                 <div class="flex items-center justify-between text-xs text-secondary">
                   <span>Tap if you feel this too</span>
                   <span id="res-prompt-1" class="text-gold font-medium">Be the first</span>
                 </div>
               </button>
-              <button onclick="tapResonancePrompt(2, this)" data-prompt-btn="2" class="p-6 rounded-2xl bg-elevated/80 border border-hairline hover:border-[var(--accent-gold)] transition-all space-y-3 group">
+              <button onclick="tapResonancePrompt(2, this)" data-prompt-btn="2" class="p-6 rounded-2xl bg-elevated-card border border-hairline hover:border-[var(--accent-gold)] transition-all space-y-3 group shadow-sm">
                 <p class="font-display text-xl text-primary group-hover:text-gold transition-colors">“Stepping outside and feeling like an invisible spotlight is tracking every move I make.”</p>
                 <div class="flex items-center justify-between text-xs text-secondary">
                   <span>Tap if you feel this too</span>
                   <span id="res-prompt-2" class="text-gold font-medium">Be the first</span>
                 </div>
               </button>
-              <button onclick="tapResonancePrompt(3, this)" data-prompt-btn="3" class="p-6 rounded-2xl bg-elevated/80 border border-hairline hover:border-[var(--accent-gold)] transition-all space-y-3 group">
+              <button onclick="tapResonancePrompt(3, this)" data-prompt-btn="3" class="p-6 rounded-2xl bg-elevated-card border border-hairline hover:border-[var(--accent-gold)] transition-all space-y-3 group shadow-sm">
                 <p class="font-display text-xl text-primary group-hover:text-gold transition-colors">“Looking completely calm on the outside while carrying a loud, exhausting storm inside.”</p>
                 <div class="flex items-center justify-between text-xs text-secondary">
                   <span>Tap if you feel this too</span>
@@ -563,7 +570,7 @@
             </div>
           </div>
 
-          <div id="stories-category-bar" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-2" role="group" aria-label="Filter stories by chapter"></div>
+          <div id="stories-category-bar" class="flex flex-wrap items-center gap-2" role="group" aria-label="Filter stories by chapter"></div>
 
           <div id="stories-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-7"></div>
         </div>
@@ -1120,7 +1127,7 @@
       <p class="text-xs text-secondary leading-relaxed">
         No account or real name required. Every submission enters our private moderation queue—nothing is ever published automatically.
       </p>
-      <div class="p-3.5 rounded-xl bg-primary/70 border border-hairline text-xs text-secondary leading-relaxed">
+      <div class="p-3.5 rounded-xl bg-surface border border-hairline text-xs text-secondary leading-relaxed">
         If you are in crisis, please contact a qualified professional or local helpline instead of waiting for a reply.
       </div>
       <form onsubmit="handleAnonymousStorySubmit(event)" class="space-y-4">
@@ -1876,7 +1883,7 @@
         return `
           <a href="/stories" onclick="return openChapterStories(event, ${idx})" class="experience-card group relative overflow-hidden rounded-2xl border border-hairline bg-surface/55 p-7 min-h-[225px] flex flex-col justify-between cursor-pointer text-left">
             <img src="${escapeAttr(resolveAssetUrl(exp.cover))}" loading="lazy" decoding="async" data-fallback="${escapeAttr(getFallbackImg(exp.cover))}" onerror="handleImgFallback(this)" alt="${escapeAttr(exp.name)}" class="absolute inset-0 w-full h-full object-cover ${escapeAttr(exp.objectPos || 'object-center')} opacity-25 md:opacity-0 md:group-hover:opacity-40 transition-opacity duration-700 pointer-events-none" />
-            <div class="absolute inset-0 bg-gradient-to-t from-[var(--bg-primary)]/90 via-[var(--bg-primary)]/55 to-[var(--bg-primary)]/25 pointer-events-none"></div>
+            <div class="absolute inset-0 chapter-card-scrim pointer-events-none"></div>
             <div class="relative z-10 flex items-center justify-between text-[11px] uppercase tracking-[0.22em] text-gold">
               <span>${escapeHTML(exp.num)}</span>
               <span class="text-secondary">${count} ${count === 1 ? 'story' : 'stories'}</span>
@@ -1980,7 +1987,7 @@
               </div>
               <div class="pt-3 border-t border-hairline flex items-center justify-between text-[11px] text-secondary">
                 <span>${escapeHTML(a.date)}</span>
-                <span class="text-gold/90">✦ ${escapeHTML(resTxt)}</span>
+                <span class="text-gold">✦ ${escapeHTML(resTxt)}</span>
               </div>
             </div>
           </a>
@@ -2042,7 +2049,7 @@
         bar.innerHTML = cats.map((c, idx) => {
           const active = !showBookmarksOnly && activeCategory === c;
           return `
-            <button type="button" onclick="selectStoriesCategoryByIndex(${idx})" aria-pressed="${active ? 'true' : 'false'}" class="px-4 py-2 rounded-full text-xs whitespace-nowrap border transition-colors ${active ? 'btn-gold border-transparent font-medium' : 'border-hairline text-secondary hover:text-primary'}">
+            <button type="button" onclick="selectStoriesCategoryByIndex(${idx})" aria-pressed="${active ? 'true' : 'false'}" class="px-4 py-2 rounded-full text-xs max-w-full whitespace-normal min-[360px]:whitespace-nowrap border transition-colors ${active ? 'btn-gold border-transparent font-medium' : 'border-hairline text-secondary hover:text-primary'}">
               ${escapeHTML(c)}
             </button>
           `;
@@ -2308,7 +2315,7 @@
       list.innerHTML = matches.map(a => {
         const href = `/stories/${a.slug || a.id}`;
         return `
-          <a href="${escapeAttr(href)}" onclick="toggleSearchOverlay(false); return routeClick(event, '${escapeAttr(href)}')" class="w-full text-left p-3.5 rounded-xl hover:bg-surface/80 transition-colors flex items-center justify-between gap-4">
+          <a href="${escapeAttr(href)}" onclick="toggleSearchOverlay(false); return routeClick(event, '${escapeAttr(href)}')" class="w-full text-left p-3.5 rounded-xl hover:bg-[var(--bg-surface)] transition-colors flex items-center justify-between gap-4">
             <div class="min-w-0">
               <div class="text-[10px] uppercase tracking-[0.2em] text-gold">${escapeHTML(a.category)}</div>
               <div class="font-display text-xl text-primary truncate">${escapeHTML(a.title)}</div>
