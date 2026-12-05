@@ -50,44 +50,60 @@ if (strlen($email) < 5 || strlen($email) > 254 || !filter_var($email, FILTER_VAL
 $atPos = strrpos($email, '@');
 $localPart = $atPos !== false ? substr($email, 0, $atPos) : '';
 $domain = $atPos !== false ? substr($email, $atPos + 1) : '';
-if ($localPart === '' || $domain === '' || !str_contains($domain, '.')) {
+$tldPos = strrpos($domain, '.');
+$tld = $tldPos !== false ? substr($domain, $tldPos + 1) : '';
+$badTlds = ['con', 'cmo', 'ocm', 'comm', 'cm', 'om', 'local', 'invalid', 'test', 'localhost', 'example'];
+
+if ($localPart === '' || $domain === '' || $tldPos === false || strlen($tld) < 2 || !ctype_alpha($tld) || in_array($tld, $badTlds, true)) {
+    $hintMsg = in_array($tld, ['con', 'cmo', 'ocm', 'comm', 'cm', 'om'], true)
+        ? 'That email ending looks mistyped (did you mean .com?). Please check your email address.'
+        : 'Please enter a valid email address.';
     http_response_code(400);
     echo json_encode([
         'ok' => false,
         'error' => 'invalid_email',
-        'message' => 'Please enter a valid email address.',
+        'message' => $hintMsg,
     ]);
     exit;
 }
 
-// Catch common email provider typos with a friendly suggestion
-$typoMap = [
-    'gmial.com' => 'gmail.com',
-    'gamil.com' => 'gmail.com',
-    'gnail.com' => 'gmail.com',
-    'gmai.com' => 'gmail.com',
-    'gmal.com' => 'gmail.com',
-    'gmail.co' => 'gmail.com',
-    'gmail.con' => 'gmail.com',
-    'yaho.com' => 'yahoo.com',
-    'yahooo.com' => 'yahoo.com',
-    'yahoo.co' => 'yahoo.com',
-    'yahoo.con' => 'yahoo.com',
-    'hotmial.com' => 'hotmail.com',
-    'hotmail.con' => 'hotmail.com',
-    'outlok.com' => 'outlook.com',
-    'outllok.com' => 'outlook.com',
-    'outlook.con' => 'outlook.com',
-    'iclod.com' => 'icloud.com',
-    'icloud.con' => 'icloud.com',
+$legitProviders = [
+    'gmail.com', 'googlemail.com', 'yahoo.com', 'yahoo.co.uk', 'yahoo.ca', 'yahoo.in',
+    'ymail.com', 'rocketmail.com', 'outlook.com', 'hotmail.com', 'hotmail.co.uk',
+    'live.com', 'msn.com', 'icloud.com', 'me.com', 'mac.com', 'proton.me',
+    'protonmail.com', 'aol.com', 'zoho.com', 'mail.com', 'email.com', 'gmx.com',
+    'fastmail.com', 'hey.com', 'tuta.com', 'tutamail.com', 'noentity.com',
 ];
-if (isset($typoMap[$domain])) {
-    $suggested = $typoMap[$domain];
+
+// Catch exact & fuzzy (1-2 char edit distance) typos of major email providers (e.g. gmil.com, gmaol.com, yaho.com)
+$typoMap = [
+    'gmil.com' => 'gmail.com', 'gmial.com' => 'gmail.com', 'gamil.com' => 'gmail.com',
+    'gnail.com' => 'gmail.com', 'gmai.com' => 'gmail.com', 'gmal.com' => 'gmail.com',
+    'gmali.com' => 'gmail.com', 'gmaill.com' => 'gmail.com', 'gimail.com' => 'gmail.com',
+    'gamail.com' => 'gmail.com', 'gmeil.com' => 'gmail.com', 'gmaiil.com' => 'gmail.com',
+    'gmail.co' => 'gmail.com', 'yaho.com' => 'yahoo.com', 'yahooo.com' => 'yahoo.com',
+    'yahoo.co' => 'yahoo.com', 'hotmial.com' => 'hotmail.com', 'hotmal.com' => 'hotmail.com',
+    'outlok.com' => 'outlook.com', 'outllok.com' => 'outlook.com', 'iclod.com' => 'icloud.com',
+];
+
+$suggestedProvider = $typoMap[$domain] ?? null;
+if ($suggestedProvider === null && !in_array($domain, $legitProviders, true)) {
+    $majorTargets = ['gmail.com', 'yahoo.com', 'outlook.com', 'hotmail.com', 'icloud.com', 'protonmail.com'];
+    foreach ($majorTargets as $target) {
+        $dist = levenshtein($domain, $target);
+        if ($dist >= 1 && ($dist === 1 || ($dist === 2 && strlen($domain) >= 8 && $domain[0] === $target[0]))) {
+            $suggestedProvider = $target;
+            break;
+        }
+    }
+}
+
+if ($suggestedProvider !== null) {
     http_response_code(400);
     echo json_encode([
         'ok' => false,
         'error' => 'typo_domain',
-        'message' => "Did you mean {$localPart}@{$suggested}? Please check your email spelling.",
+        'message' => "Did you mean {$localPart}@{$suggestedProvider}? Please check your email spelling.",
     ]);
     exit;
 }
@@ -110,15 +126,43 @@ if (in_array($domain, $blockedDomains, true)) {
     exit;
 }
 
-// Verify the email domain actually has live DNS MX mail records
+// Deep DNS MX inspection: verify non-null, non-parked, resolving mail exchange servers
 $asciiDomain = function_exists('idn_to_ascii') ? (idn_to_ascii($domain) ?: $domain) : $domain;
-if (!function_exists('checkdnsrr') || !@checkdnsrr($asciiDomain . '.', 'MX')) {
-    if (function_exists('checkdnsrr')) {
+if (!in_array($asciiDomain, $legitProviders, true) && function_exists('dns_get_record')) {
+    $mxRecords = @dns_get_record($asciiDomain, DNS_MX);
+    $parkedMxPatterns = [
+        'yaxmail.net', 'h-email.net', 'sedoparking.com', 'parkingcrew.net',
+        'bodis.com', 'above.com', 'parklogic.com', 'nickstel.com', 'localhost',
+    ];
+    $hasValidMx = false;
+    if (is_array($mxRecords)) {
+        foreach ($mxRecords as $mx) {
+            $target = strtolower(rtrim(trim((string)($mx['target'] ?? '')), '.'));
+            if ($target === '' || $target === '0.0.0.0' || !str_contains($target, '.')) {
+                continue;
+            }
+            $isParked = false;
+            foreach ($parkedMxPatterns as $badMx) {
+                if ($target === $badMx || str_ends_with($target, '.' . $badMx)) {
+                    $isParked = true;
+                    break;
+                }
+            }
+            if ($isParked) {
+                continue;
+            }
+            if (!function_exists('checkdnsrr') || @checkdnsrr($target . '.', 'A') || @checkdnsrr($target . '.', 'AAAA')) {
+                $hasValidMx = true;
+                break;
+            }
+        }
+    }
+    if (!$hasValidMx) {
         http_response_code(400);
         echo json_encode([
             'ok' => false,
             'error' => 'unregistered_domain',
-            'message' => 'This email domain is not registered to receive mail. Please enter a real email address.',
+            'message' => 'This email domain cannot receive mail. Please enter a real, registered email address.',
         ]);
         exit;
     }

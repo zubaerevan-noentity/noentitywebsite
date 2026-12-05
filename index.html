@@ -1240,8 +1240,58 @@
        SPAM PROTECTION & VALIDATION (Honeypot + Dwell + Rate Limit)
        TODO: Integrate Cloudflare Turnstile or hCaptcha if confirmed.
     --------------------------------------------------------------------- */
+    const LEGIT_EMAIL_DOMAINS = new Set([
+      'gmail.com','googlemail.com','yahoo.com','yahoo.co.uk','yahoo.ca','yahoo.in','ymail.com',
+      'rocketmail.com','outlook.com','hotmail.com','hotmail.co.uk','live.com','msn.com',
+      'icloud.com','me.com','mac.com','proton.me','protonmail.com','aol.com','zoho.com',
+      'mail.com','email.com','gmx.com','fastmail.com','hey.com','tuta.com','tutamail.com','noentity.com'
+    ]);
+
+    function editDistance(a, b) {
+      const dp = Array.from({ length: a.length + 1 }, (_, i) => [i]);
+      for (let j = 1; j <= b.length; j++) dp[0][j] = j;
+      for (let i = 1; i <= a.length; i++) {
+        for (let j = 1; j <= b.length; j++) {
+          dp[i][j] = a[i - 1] === b[j - 1]
+            ? dp[i - 1][j - 1]
+            : 1 + Math.min(dp[i - 1][j], dp[i][j - 1], dp[i - 1][j - 1]);
+        }
+      }
+      return dp[a.length][b.length];
+    }
+
+    function getEmailValidationError(email) {
+      if (typeof email !== 'string' || email.length < 5 || email.length > 254 || email.includes('..') || !/^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$/.test(email)) {
+        return 'Please enter a valid email address.';
+      }
+      const [local, domain] = email.toLowerCase().split('@');
+      const tld = domain.split('.').pop();
+      if (['con','cmo','ocm','comm','cm','om','local','invalid','test','localhost'].includes(tld)) {
+        return 'That email ending looks mistyped (did you mean .com?).';
+      }
+      const exactTypos = {
+        'gmil.com':'gmail.com','gmial.com':'gmail.com','gamil.com':'gmail.com','gnail.com':'gmail.com',
+        'gmai.com':'gmail.com','gmal.com':'gmail.com','gmali.com':'gmail.com','gmaill.com':'gmail.com',
+        'gimail.com':'gmail.com','gmail.co':'gmail.com','yaho.com':'yahoo.com','yahooo.com':'yahoo.com',
+        'yahoo.co':'yahoo.com','hotmial.com':'hotmail.com','hotmal.com':'hotmail.com',
+        'outlok.com':'outlook.com','iclod.com':'icloud.com'
+      };
+      if (exactTypos[domain]) {
+        return `Did you mean ${local}@${exactTypos[domain]}? Please check your email spelling.`;
+      }
+      if (!LEGIT_EMAIL_DOMAINS.has(domain)) {
+        for (const target of ['gmail.com','yahoo.com','outlook.com','hotmail.com','icloud.com','protonmail.com']) {
+          const d = editDistance(domain, target);
+          if (d === 1 || (d === 2 && domain.length >= 8 && domain[0] === target[0])) {
+            return `Did you mean ${local}@${target}? Please check your email spelling.`;
+          }
+        }
+      }
+      return null;
+    }
+
     function isValidEmail(email) {
-      return typeof email === 'string' && email.length >= 5 && email.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+      return getEmailValidationError(email) === null;
     }
 
     function checkSpamAndCooldown(honeypotId, actionKey, cooldownMs = 15000) {
@@ -2373,8 +2423,9 @@
       const inp = document.getElementById(`sub-email-${source}`);
       const btn = document.getElementById(`sub-btn-${source}`);
       const email = (inp?.value || '').trim().toLowerCase();
-      if (!isValidEmail(email)) {
-        showToast('Please enter a valid email address.');
+      const emailErr = getEmailValidationError(email);
+      if (emailErr) {
+        showToast(emailErr);
         return;
       }
       if (!sb) {
@@ -2386,6 +2437,7 @@
       try {
         let ok = false;
         let alreadySubscribed = false;
+        let usedPhpEndpoint = false;
 
         if (window.location.protocol === 'http:' || window.location.protocol === 'https:') {
           try {
@@ -2394,23 +2446,26 @@
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ email, website_url: '' })
             });
-            const apiData = await apiRes.json().catch(() => null);
-            if (apiRes.status === 429) {
-              showToast('Please wait a little before trying again.');
-              return;
-            }
-            if (apiRes.status === 400) {
-              showToast((apiData && apiData.message) || 'Please enter a valid, registered email address.');
-              return;
-            }
-            if (apiRes.ok && apiData && apiData.ok) {
-              ok = true;
-              alreadySubscribed = Boolean(apiData.already_subscribed);
+            if (apiRes.status !== 404) {
+              usedPhpEndpoint = true;
+              const apiData = await apiRes.json().catch(() => null);
+              if (apiRes.status === 429) {
+                showToast('Please wait a little before trying again.');
+                return;
+              }
+              if (apiRes.status === 400) {
+                showToast((apiData && apiData.message) || 'Please enter a valid, registered email address.');
+                return;
+              }
+              if (apiRes.ok && apiData && apiData.ok) {
+                ok = true;
+                alreadySubscribed = Boolean(apiData.already_subscribed);
+              }
             }
           } catch {}
         }
 
-        if (!ok) {
+        if (!ok && !usedPhpEndpoint) {
           const rpcRes = await sb.rpc('subscribe_member', { p_email: email });
           if (!rpcRes.error && rpcRes.data && rpcRes.data.ok) {
             ok = true;
