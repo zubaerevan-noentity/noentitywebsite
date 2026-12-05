@@ -822,8 +822,8 @@
     </form>
   </div>
 
-  <script src="/config.js"></script>
-  <script src="/stories-data.js"></script>
+  <script src="/config.js?v=20261205"></script>
+  <script src="/stories-data.js?v=20261205"></script>
   <script>
     const {
       COVER_PRESETS,
@@ -835,9 +835,15 @@
       sanitizeExternalUrl,
       escapeHTML,
       escapeAttr,
-      slugify,
-      normalizeStoryType
+      slugify
     } = window.NOENTITY_DATA;
+
+    const normalizeStoryType = typeof window.NOENTITY_DATA.normalizeStoryType === 'function'
+      ? window.NOENTITY_DATA.normalizeStoryType
+      : (val => {
+          const v = String(val == null ? '' : val).trim().toLowerCase();
+          return (v === 'founder' || v === 'reader') ? v : 'composite';
+        });
 
     const CFG = window.NOENTITY_CONFIG || {};
     const sb = (window.supabase && typeof window.supabase.createClient === 'function' && CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY)

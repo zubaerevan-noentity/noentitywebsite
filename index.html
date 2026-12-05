@@ -1162,8 +1162,8 @@
   <!-- ===================================================================== -->
   <!-- PUBLIC JAVASCRIPT ENGINE (Zero Admin Code / Zero Secrets)             -->
   <!-- ===================================================================== -->
-  <script src="/config.js"></script>
-  <script src="/stories-data.js"></script>
+  <script src="/config.js?v=20261205"></script>
+  <script src="/stories-data.js?v=20261205"></script>
   <script>
     if (window.location.hostname.toLowerCase().startsWith('studio.')) {
       window.location.replace('/studio/');
@@ -1179,9 +1179,15 @@
       sanitizeExternalUrl,
       escapeHTML,
       escapeAttr,
-      slugify,
-      normalizeStoryType
+      slugify
     } = window.NOENTITY_DATA;
+
+    const normalizeStoryType = typeof window.NOENTITY_DATA.normalizeStoryType === 'function'
+      ? window.NOENTITY_DATA.normalizeStoryType
+      : (val => {
+          const v = String(val == null ? '' : val).trim().toLowerCase();
+          return (v === 'founder' || v === 'reader') ? v : 'composite';
+        });
 
     const CFG = window.NOENTITY_CONFIG || {};
     const SITE_URL = (CFG.SITE_URL || 'https://noentity.com').replace(/\/+$/, '');
@@ -2511,8 +2517,6 @@
     window.addEventListener('DOMContentLoaded', () => {
       snapshotDefaultPageContent();
       applyTheme(prefs.theme);
-      initHeroCanvas();
-      renderAllPublicViews();
 
       // Redirect legacy #studio/#admin hash cleanly to /studio/
       const rawHash = window.location.hash.replace(/^#/, '').toLowerCase();
@@ -2522,6 +2526,7 @@
       }
 
       routeToPath(getCurrentLogicalPath(), { replace: true, skipScroll: true });
+      initHeroCanvas();
       syncPublicFromSupabase();
 
       window.addEventListener('popstate', () => {

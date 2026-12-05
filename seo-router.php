@@ -8,6 +8,41 @@ if ($cleanPath === '') {
     $cleanPath = '/';
 }
 
+// Handle RFC 8058 One-Click Unsubscribe POST (e.g. Gmail / Yahoo top-bar Unsubscribe button)
+if ($cleanPath === '/unsubscribe' && (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST')) {
+    $qEmail = strtolower(trim((string)($_GET['email'] ?? $_POST['email'] ?? '')));
+    $qToken = trim((string)($_GET['token'] ?? $_POST['token'] ?? ''));
+    if ($qEmail !== '' && filter_var($qEmail, FILTER_VALIDATE_EMAIL)) {
+        $sbUrl = 'https://rqhietumhzskimplzzxr.supabase.co/rest/v1/rpc/unsubscribe_member';
+        $sbKey = 'sb_publishable_MMZrkTloxyWNr0IE2UIJQA_bz_sc47i';
+        $payload = ['p_email' => $qEmail];
+        if ($qToken !== '' && preg_match('/^[0-9a-fA-F-]{36}$/', $qToken)) {
+            $payload['p_token'] = $qToken;
+        }
+        $body = json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+        if (function_exists('curl_init')) {
+            $ch = curl_init($sbUrl);
+            curl_setopt_array($ch, [
+                CURLOPT_POST => true,
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_TIMEOUT => 8,
+                CURLOPT_HTTPHEADER => [
+                    'Content-Type: application/json',
+                    'apikey: ' . $sbKey,
+                    'Authorization: Bearer ' . $sbKey,
+                ],
+                CURLOPT_POSTFIELDS => $body,
+            ]);
+            curl_exec($ch);
+            curl_close($ch);
+        }
+    }
+    http_response_code(200);
+    header('Content-Type: text/plain; charset=UTF-8');
+    echo 'Unsubscribed.';
+    exit;
+}
+
 $routes = [
     '/explore' => [
         'title' => 'Explore Experiences — NoEntity.',
@@ -124,6 +159,35 @@ if (isset($routes[$cleanPath])) {
             $html,
             1
         );
+    }
+
+    // Pre-activate the matching view section in initial HTML (zero home-page flash or stale-cache fallback)
+    $viewId = ltrim($cleanPath, '/');
+    $html = str_replace('<section id="view-home" class="page-view">', '<section id="view-home" class="page-view hidden">', $html);
+    $html = preg_replace(
+        '/<section id="view-' . preg_quote($viewId, '/') . '" class="page-view\s+hidden\b/',
+        '<section id="view-' . $viewId . '" class="page-view',
+        $html,
+        1
+    );
+
+    if ($cleanPath === '/unsubscribe') {
+        $prefillEmail = trim((string)($_GET['email'] ?? ''));
+        $prefillToken = trim((string)($_GET['token'] ?? ''));
+        if ($prefillEmail !== '') {
+            $html = str_replace(
+                'id="unsub-email"',
+                'id="unsub-email" value="' . $e($prefillEmail) . '"',
+                $html
+            );
+        }
+        if ($prefillToken !== '') {
+            $html = str_replace(
+                'id="unsub-token"',
+                'id="unsub-token" value="' . $e($prefillToken) . '"',
+                $html
+            );
+        }
     }
 }
 
