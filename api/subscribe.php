@@ -164,35 +164,56 @@ if ($isNew && $resendKey !== '') {
     $htmlBody = <<<HTML
 <!DOCTYPE html>
 <html lang="en">
-<body style="margin:0;padding:32px 16px;background-color:#10131C;color:#F4F1EA;font-family:Georgia,serif;line-height:1.8;">
-  <div style="max-width:560px;margin:0 auto;background-color:#191D28;border:1px solid rgba(244,241,234,0.1);border-radius:18px;padding:36px 28px;">
-    <p style="margin:0 0 18px 0;font-family:system-ui,-apple-system,sans-serif;font-size:11px;letter-spacing:0.22em;text-transform:uppercase;color:#C5A989;">NoEntity · The Quiet Letter</p>
-    <h1 style="margin:0 0 20px 0;font-size:28px;font-weight:400;line-height:1.25;color:#F4F1EA;">You are not the only one.</h1>
-    <p style="margin:0 0 16px 0;font-size:16px;color:#D8D5CE;">Thank you for joining NoEntity quietly.</p>
-    <p style="margin:0 0 16px 0;font-size:16px;color:#D8D5CE;">Every story here stays free to read. From time to time, we will send <strong style="color:#F4F1EA;font-weight:500;">The Quiet Letter</strong> from <span style="color:#C5A989;">insider@noentity.com</span>—calm essays on overthinking, vivid inner worlds, and the unspoken experiences many people carry alone.</p>
-    <p style="margin:0 0 24px 0;font-size:16px;color:#D8D5CE;">While you are here, two quiet places to begin:</p>
-    <p style="margin:0 0 10px 0;font-family:system-ui,-apple-system,sans-serif;font-size:14px;">
-      <a href="https://noentity.com/explore" style="color:#C5A989;text-decoration:underline;">Explore the 10 Chapters →</a>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>You found the room. Welcome to NoEntity.</title>
+</head>
+<body style="margin:0;padding:36px 16px;background-color:#10131C;color:#F4F1EA;font-family:Georgia,'Times New Roman',serif;line-height:1.85;-webkit-font-smoothing:antialiased;">
+  <div style="max-width:560px;margin:0 auto;background-color:#191D28;border:1px solid rgba(244,241,234,0.1);border-radius:18px;padding:40px 28px;">
+    <h1 style="margin:0 0 24px 0;font-size:26px;font-weight:400;line-height:1.35;color:#F4F1EA;">&ldquo;You are not the only one.&rdquo;</h1>
+
+    <p style="margin:0 0 20px 0;font-size:16px;color:#DFDCD5;">Thank you for joining NoEntity, quietly.</p>
+
+    <p style="margin:0 0 20px 0;font-size:16px;color:#DFDCD5;">We don&rsquo;t know what brought you here. Maybe a late-night search, maybe a feeling you could never quite put into words. Whatever it was, we&rsquo;re glad you stayed.</p>
+
+    <p style="margin:0 0 22px 0;font-size:16px;color:#DFDCD5;">Every story here stays free to read. Now and then, we&rsquo;ll send you The Quiet Letter: a calm essay or a small reflection on overthinking, inner worlds, and the things many of us carry without saying a word. No noise. Nothing to answer. Nothing you have to keep up with.</p>
+
+    <p style="margin:0 0 14px 0;font-size:16px;color:#DFDCD5;">If you&rsquo;d like somewhere to begin:</p>
+
+    <p style="margin:0 0 10px 0;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;font-size:14px;line-height:1.6;">
+      <a href="https://noentity.com/explore" style="color:#C5A989;text-decoration:underline;">Explore our Chapters &rarr;</a>
     </p>
-    <p style="margin:0 0 28px 0;font-family:system-ui,-apple-system,sans-serif;font-size:14px;">
-      <a href="https://noentity.com/founders-story" style="color:#C5A989;text-decoration:underline;">Read why NoEntity was built →</a>
+    <p style="margin:0 0 24px 0;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;font-size:14px;line-height:1.6;">
+      <a href="https://noentity.com/founders-story" style="color:#C5A989;text-decoration:underline;">Read why NoEntity was built &rarr;</a>
     </p>
-    <hr style="border:none;border-top:1px solid rgba(244,241,234,0.1);margin:24px 0;" />
-    <p style="margin:0 0 8px 0;font-family:system-ui,-apple-system,sans-serif;font-size:12px;line-height:1.6;color:#A3A5AE;">NoEntity is a non-clinical literary publication, not therapy or medical advice. If you are struggling or in crisis, please reach out to a qualified professional or a local helpline.</p>
-    <p style="margin:0;font-family:system-ui,-apple-system,sans-serif;font-size:12px;line-height:1.6;color:#A3A5AE;">Sent by NoEntity (insider@noentity.com · Questions: <a href="mailto:hello@noentity.com" style="color:#C5A989;">hello@noentity.com</a>)<br /><a href="{$safeUnsubHref}" style="color:#A3A5AE;text-decoration:underline;">Unsubscribe in one click</a></p>
+
+    <p style="margin:0 0 22px 0;font-size:16px;color:#DFDCD5;">Take what helps, and leave the rest. If something here stays with you, you&rsquo;re always welcome to write back.</p>
+
+    <p style="margin:0 0 28px 0;font-size:16px;color:#F4F1EA;">&mdash; NoEntity</p>
+
+    <hr style="border:none;border-top:1px solid rgba(244,241,234,0.1);margin:28px 0 22px 0;" />
+
+    <p style="margin:0 0 12px 0;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;font-size:12px;line-height:1.65;color:#A3A5AE;">NoEntity is a non-clinical literary publication, not therapy or medical advice. If you are struggling or in crisis, please reach out to a qualified professional or a local helpline.</p>
+
+    <p style="margin:0;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;font-size:12px;line-height:1.7;color:#A3A5AE;">Sent by NoEntity (insider@noentity.com &middot; Questions: <a href="mailto:hello@noentity.com" style="color:#C5A989;text-decoration:underline;">hello@noentity.com</a>)<br /><a href="{$safeUnsubHref}" style="color:#A3A5AE;text-decoration:underline;">Unsubscribe anytime</a></p>
   </div>
 </body>
 </html>
 HTML;
 
-    $textBody = "You are not the only one.\n\n"
-        . "Thank you for joining NoEntity quietly.\n\n"
-        . "Every story here stays free to read. From time to time, we will send The Quiet Letter from insider@noentity.com — calm essays on overthinking, vivid inner worlds, and the unspoken experiences many people carry alone.\n\n"
-        . "Explore the 10 Chapters: https://noentity.com/explore\n"
-        . "Read why NoEntity was built: https://noentity.com/founders-story\n\n"
+    $textBody = "\"You are not the only one.\"\n\n"
+        . "Thank you for joining NoEntity, quietly.\n\n"
+        . "We don't know what brought you here. Maybe a late-night search, maybe a feeling you could never quite put into words. Whatever it was, we're glad you stayed.\n\n"
+        . "Every story here stays free to read. Now and then, we'll send you The Quiet Letter: a calm essay or a small reflection on overthinking, inner worlds, and the things many of us carry without saying a word. No noise. Nothing to answer. Nothing you have to keep up with.\n\n"
+        . "If you'd like somewhere to begin:\n\n"
+        . "Explore our Chapters → https://noentity.com/explore\n"
+        . "Read why NoEntity was built → https://noentity.com/founders-story\n\n"
+        . "Take what helps, and leave the rest. If something here stays with you, you're always welcome to write back.\n\n"
+        . "— NoEntity\n\n"
         . "---\n"
-        . "NoEntity is a non-clinical literary publication, not therapy or medical advice. If you are struggling or in crisis, please reach out to a qualified professional or a local helpline.\n"
-        . "Sent by NoEntity (insider@noentity.com · Contact: hello@noentity.com)\n"
+        . "NoEntity is a non-clinical literary publication, not therapy or medical advice. If you are struggling or in crisis, please reach out to a qualified professional or a local helpline.\n\n"
+        . "Sent by NoEntity (insider@noentity.com · Questions: hello@noentity.com)\n"
         . "Unsubscribe anytime: {$unsubUrl}\n";
 
     postJson(
@@ -202,9 +223,10 @@ HTML;
             'from' => 'NoEntity <insider@noentity.com>',
             'to' => [$email],
             'reply_to' => 'hello@noentity.com',
-            'subject' => 'Welcome to NoEntity — you are not the only one.',
+            'subject' => 'You found the room. Welcome to NoEntity.',
             'headers' => [
                 'List-Unsubscribe' => '<' . $unsubUrl . '>',
+                'List-Unsubscribe-Post' => 'List-Unsubscribe=One-Click',
             ],
             'html' => $htmlBody,
             'text' => $textBody,
