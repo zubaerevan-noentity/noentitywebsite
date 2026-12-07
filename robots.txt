@@ -1,5 +1,29 @@
+# NoEntity — Search Engine & AI Discovery Policy
+# Public pages, stories, sitemap.xml, and llms.txt are open for search & AI citation bots.
+# Private Owner Studio (/studio/) and subscriber management (/unsubscribe) remain blocked.
+
+User-agent: Googlebot
+User-agent: Google-Extended
+User-agent: Bingbot
+User-agent: OAI-SearchBot
+User-agent: ChatGPT-User
+User-agent: GPTBot
+User-agent: PerplexityBot
+User-agent: Perplexity-User
+User-agent: ClaudeBot
+User-agent: Claude-SearchBot
+User-agent: Claude-User
+User-agent: Applebot
+Allow: /
+Allow: /llms.txt
+Allow: /sitemap.xml
+Disallow: /studio/
+Disallow: /unsubscribe
+
 User-agent: *
 Allow: /
+Allow: /llms.txt
+Allow: /sitemap.xml
 Disallow: /studio/
 Disallow: /unsubscribe
 

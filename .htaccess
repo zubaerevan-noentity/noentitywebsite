@@ -4,12 +4,14 @@
 
 Options -Indexes
 
-# Block direct HTTP access to sensitive files and directories
+# Block direct HTTP access to sensitive files, migrations, and internal PHP helpers
 <IfModule mod_rewrite.c>
   RewriteEngine On
   RewriteRule ^\.env - [F,L]
   RewriteRule ^\.git - [F,L]
+  RewriteRule ^\.agents/ - [F,L]
   RewriteRule ^supabase/ - [F,L]
+  RewriteRule ^seo-lib\.php$ - [F,L]
   RewriteRule \.(sql|md|example)$ - [F,L,NC]
 </IfModule>
 
@@ -28,25 +30,30 @@ Options -Indexes
   Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://images.unsplash.com https://*.supabase.co; connect-src 'self' https://*.supabase.co wss://*.supabase.co; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; object-src 'none';"
 </IfModule>
 
-# Custom 404 document
+# Custom 404 document (for missing static assets)
 ErrorDocument 404 /404.html
 
-# Clean SPA URL routing for real paths (/explore, /stories/..., /about, etc.)
+# Dynamic SEO / AI Endpoints & Clean URL Routing
 <IfModule mod_rewrite.c>
   RewriteEngine On
   RewriteBase /
 
+  # Dynamic Supabase-backed XML Sitemap & LLMs.txt
+  RewriteRule ^sitemap\.xml$ sitemap.php [L,QSA]
+  RewriteRule ^llms\.txt$ llms.php [L,QSA]
+
   # Allow studio/ to resolve to studio/index.html
   RewriteRule ^studio/?$ studio/index.html [L]
 
-  # Serve existing files and directories directly
+  # Serve existing static files and directories (including / -> index.html) directly
   RewriteCond %{REQUEST_FILENAME} -f [OR]
   RewriteCond %{REQUEST_FILENAME} -d
   RewriteRule ^ - [L]
 
-  # Public pages get server-injected per-route SEO metadata before hydration
-  RewriteRule ^(explore|stories|about|about-our-stories|founders-story|subscribe|unsubscribe|contact|privacy|terms)/?$ seo-router.php [L,QSA]
+  # Let missing static asset extensions hit Apache's fast 404 directly without PHP/Supabase calls
+  RewriteRule \.(?:css|js|mjs|map|png|jpe?g|webp|gif|svg|ico|woff2?|ttf|eot|zip|pdf|mp4|webm)$ - [L,NC]
 
-  # Story & custom sub-routes serve index.html
-  RewriteRule ^(stories/[^/]+|page/[^/]+)/?$ index.html [L]
+  # All public routes (/explore, /stories, /stories/<slug>, /page/<slug>, etc.) and unknown paths
+  # go through seo-router.php for full server-side SEO, Article HTML rendering, and real HTTP 404s
+  RewriteRule ^ seo-router.php [L,QSA]
 </IfModule>

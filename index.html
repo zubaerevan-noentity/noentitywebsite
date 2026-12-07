@@ -7,6 +7,7 @@
   <meta name="description" content="NoEntity is a quiet, non-clinical literary publication and sanctuary for unspoken inner experiences—overthinking, vivid inner worlds, maladaptive daydreaming, and quiet minds." />
   <meta name="theme-color" content="#10131C" />
   <link id="canonical-link" rel="canonical" href="https://noentity.com/" />
+  <link rel="alternate" type="text/plain" href="https://noentity.com/llms.txt" title="NoEntity LLMs.txt" />
 
   <!-- Open Graph & Twitter Meta Tags (Updated dynamically per route/story) -->
   <meta property="og:site_name" content="NoEntity." />
@@ -2595,6 +2596,32 @@
       if (rawHash === 'studio' || rawHash === 'admin') {
         window.location.replace('/studio/');
         return;
+      }
+
+      // Hydrate any server-rendered story or custom page immediately to prevent 404 flash before Supabase syncs
+      const ssr = window.__NOENTITY_SSR__;
+      if (ssr && typeof ssr === 'object') {
+        if (ssr.article && ssr.article.id) {
+          const hydratedArt = fromArticleRow(ssr.article);
+          const existingIdx = state.articles.findIndex(x => x.id === hydratedArt.id || x.slug === hydratedArt.slug);
+          if (existingIdx >= 0) state.articles[existingIdx] = hydratedArt;
+          else state.articles.unshift(hydratedArt);
+        }
+        if (ssr.customPage && ssr.customPage.slug) {
+          const cp = ssr.customPage;
+          const hydratedPage = {
+            id: cp.id || cp.slug,
+            title: cp.title || '',
+            slug: cp.slug,
+            eyebrow: cp.eyebrow || '',
+            body: cp.body || '',
+            showInNav: cp.show_in_nav !== false,
+            updatedAt: cp.updated_at || ''
+          };
+          const cpIdx = state.customPages.findIndex(x => x.slug === hydratedPage.slug);
+          if (cpIdx >= 0) state.customPages[cpIdx] = hydratedPage;
+          else state.customPages.push(hydratedPage);
+        }
       }
 
       routeToPath(getCurrentLogicalPath(), { replace: true, skipScroll: true });
