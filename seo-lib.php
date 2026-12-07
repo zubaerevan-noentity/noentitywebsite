@@ -99,12 +99,27 @@ function ne_normalize_story_type(mixed $val): string {
     return 'composite';
 }
 
-function ne_resolve_relative_asset(string $url): string {
+function ne_data_image_ext(string $raw): ?string {
+    if (preg_match('#^data:image/(png|jpe?g|webp|gif);base64,#i', $raw, $m)) {
+        $ext = strtolower($m[1]);
+        return $ext === 'jpeg' ? 'jpg' : $ext;
+    }
+    return null;
+}
+
+function ne_resolve_relative_asset(string $url, string $mediaType = '', string $mediaKey = ''): string {
     $raw = trim($url);
     if ($raw === '') {
         return '/images/photo-rain.jpg';
     }
-    if (preg_match('/^(data:image\/(png|jpe?g|webp|gif);base64,|https?:\/\/)/i', $raw)) {
+    $dataExt = ne_data_image_ext($raw);
+    if ($dataExt !== null) {
+        if ($mediaType !== '' && $mediaKey !== '' && preg_match('/^[a-zA-Z0-9_-]{1,140}$/', $mediaKey)) {
+            return '/media/' . $mediaType . '/' . $mediaKey . '.' . $dataExt;
+        }
+        return $raw;
+    }
+    if (preg_match('/^https?:\/\//i', $raw)) {
         return $raw;
     }
     if (str_starts_with($raw, '/images/')) {
@@ -116,16 +131,20 @@ function ne_resolve_relative_asset(string $url): string {
     return '/images/photo-rain.jpg';
 }
 
-function ne_resolve_absolute_image(string $url): string {
+function ne_resolve_absolute_image(string $url, string $mediaType = '', string $mediaKey = ''): string {
     $raw = trim($url);
     if ($raw === '') {
         return NOENTITY_BASE_URL . '/images/photo-hero.jpg';
     }
+    $dataExt = ne_data_image_ext($raw);
+    if ($dataExt !== null) {
+        if ($mediaType !== '' && $mediaKey !== '' && preg_match('/^[a-zA-Z0-9_-]{1,140}$/', $mediaKey)) {
+            return NOENTITY_BASE_URL . '/media/' . $mediaType . '/' . $mediaKey . '.' . $dataExt;
+        }
+        return NOENTITY_BASE_URL . '/images/photo-hero.jpg';
+    }
     if (preg_match('/^https?:\/\//i', $raw)) {
         return $raw;
-    }
-    if (str_starts_with($raw, 'data:')) {
-        return NOENTITY_BASE_URL . '/images/photo-hero.jpg';
     }
     $rel = ne_resolve_relative_asset($raw);
     return NOENTITY_BASE_URL . (str_starts_with($rel, '/') ? $rel : '/' . $rel);
@@ -348,7 +367,7 @@ function ne_story_card_html(array $a): string {
     }
     $resCount = (int)($a['resonances'] ?? 0);
     $resTxt = $resCount <= 0 ? 'Be the first' : (string)$resCount;
-    $imgSrc = ne_resolve_relative_asset((string)($a['image'] ?? ''));
+    $imgSrc = ne_resolve_relative_asset((string)($a['image'] ?? ''), 'story', $slug);
     $title = (string)($a['title'] ?? '');
     $category = (string)($a['category'] ?? 'Overthinking');
     $readTime = (string)($a['read_time'] ?? '7 min read');

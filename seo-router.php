@@ -196,6 +196,81 @@ if (isset($routes[$cleanPath])) {
     $html = ne_apply_head_seo($html, $meta['title'], $meta['desc'], $canonical, $meta['type'], $defaultImg, $jsonLd, $isNoindex);
     $html = ne_activate_view($html, ltrim($cleanPath, '/'));
 
+    // Pre-render all chapters dynamically inside /explore for full Chapter & Image SEO crawlability
+    if ($cleanPath === '/explore') {
+        $chapters = ne_supabase_get(
+            'chapters?select=id,num,name,mood,short,research,cover,object_pos&order=sort_order.asc',
+            60
+        ) ?? [];
+        if (count($chapters) > 0) {
+            $chCardsHtml = '';
+            $itemListElements = [];
+            foreach (array_values($chapters) as $idx => $ch) {
+                if (!is_array($ch)) {
+                    continue;
+                }
+                $chId = trim((string)($ch['id'] ?? ''));
+                $chNum = trim((string)($ch['num'] ?? ''));
+                $chName = trim((string)($ch['name'] ?? ''));
+                $chShort = trim((string)($ch['short'] ?? ''));
+                $chObjPos = trim((string)($ch['object_pos'] ?? 'object-center')) ?: 'object-center';
+                $chImgRel = ne_resolve_relative_asset((string)($ch['cover'] ?? ''), 'chapter', $chId);
+                $chImgAbs = ne_resolve_absolute_image((string)($ch['cover'] ?? ''), 'chapter', $chId);
+
+                $chCardsHtml .= '<a href="/stories" onclick="return openChapterStories(event, ' . $idx . ')" class="experience-card group cursor-pointer rounded-3xl overflow-hidden bg-surface/55 border border-hairline flex flex-col">'
+                    . '<div class="relative h-48 overflow-hidden img-fallback-bg">'
+                    . '<img src="' . ne_esc($chImgRel) . '" loading="lazy" decoding="async" onerror="handleImgFallback(this)" alt="' . ne_esc($chName . ' — NoEntity Chapter ' . $chNum) . '" class="w-full h-full object-cover ' . ne_esc($chObjPos) . ' opacity-85 group-hover:scale-105 transition-transform duration-700" />'
+                    . '<div class="absolute inset-0 bg-gradient-to-t from-[var(--bg-surface)] via-transparent to-transparent"></div>'
+                    . '<span class="absolute top-4 left-4 px-3 py-1 rounded-full bg-black/55 backdrop-blur-md text-[10px] uppercase tracking-[0.2em] text-[#F4F1EA]">Chapter ' . ne_esc($chNum) . '</span>'
+                    . '</div>'
+                    . '<div class="p-7 flex-1 flex flex-col justify-between space-y-4">'
+                    . '<div class="space-y-2">'
+                    . '<h3 class="font-display text-3xl text-primary group-hover:text-gold transition-colors">' . ne_esc($chName) . '</h3>'
+                    . '<p class="text-sm text-secondary leading-relaxed">' . ne_esc($chShort) . '</p>'
+                    . '</div>'
+                    . '<div class="pt-3 border-t border-hairline flex items-center justify-between text-xs">'
+                    . '<span class="text-secondary">Chapter ' . ne_esc($chNum) . '</span>'
+                    . '<span class="text-gold">Explore chapter →</span>'
+                    . '</div>'
+                    . '</div>'
+                    . '</a>';
+
+                $itemListElements[] = [
+                    '@type' => 'ListItem',
+                    'position' => $idx + 1,
+                    'name' => $chName,
+                    'description' => $chShort,
+                    'image' => $chImgAbs,
+                    'url' => $baseUrl . '/explore',
+                ];
+            }
+            $html = ne_replace_cb(
+                '/<div id="explore-detailed-grid" class="([^"]*)"><\/div>/',
+                static fn(array $cm): string => '<div id="explore-detailed-grid" class="' . $cm[1] . '">' . $chCardsHtml . '</div>',
+                $html
+            );
+            $exploreLd = [
+                '@context' => 'https://schema.org',
+                '@type' => 'CollectionPage',
+                'name' => $meta['title'],
+                'url' => $canonical,
+                'description' => $meta['desc'],
+                'mainEntity' => [
+                    '@type' => 'ItemList',
+                    'itemListElement' => $itemListElements,
+                ],
+            ];
+            $encExploreLd = json_encode($exploreLd, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP);
+            if ($encExploreLd !== false) {
+                $html = ne_replace_once(
+                    '/<script id="jsonld-schema" type="application\/ld\+json">.*?<\/script>/s',
+                    '<script id="jsonld-schema" type="application/ld+json">' . $encExploreLd . '</script>',
+                    $html
+                );
+            }
+        }
+    }
+
     // Pre-render all published story links inside /stories archive for full non-JS crawlability
     if ($cleanPath === '/stories') {
         $archiveStories = ne_supabase_get(
@@ -279,8 +354,8 @@ if (preg_match('#^/stories/([^/]+)$#', $cleanPath, $m)) {
     $excerpt = trim((string)($article['excerpt'] ?? ''));
     $seoDesc = trim((string)($article['seo_desc'] ?? '')) ?: ($excerpt !== '' ? $excerpt : ne_truncate_text(implode(' ', is_array($article['content'] ?? null) ? $article['content'] : []), 160));
     $rawImage = (string)($article['image'] ?? '');
-    $absImage = ne_resolve_absolute_image($rawImage);
-    $relImage = ne_resolve_relative_asset($rawImage);
+    $absImage = ne_resolve_absolute_image($rawImage, 'story', $canonicalSlug);
+    $relImage = ne_resolve_relative_asset($rawImage, 'story', $canonicalSlug);
 
     $storyType = ne_normalize_story_type($article['story_type'] ?? 'composite');
     $category = trim((string)($article['category'] ?? 'Overthinking'));

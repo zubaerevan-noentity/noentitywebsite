@@ -38,9 +38,10 @@ ErrorDocument 404 /404.html
   RewriteEngine On
   RewriteBase /
 
-  # Dynamic Supabase-backed XML Sitemap & LLMs.txt
+  # Dynamic Supabase-backed XML Sitemap, LLMs.txt & Studio-uploaded Media URLs
   RewriteRule ^sitemap\.xml$ sitemap.php [L,QSA]
   RewriteRule ^llms\.txt$ llms.php [L,QSA]
+  RewriteRule ^media/(story|chapter)/([a-zA-Z0-9_-]+)\.(?:jpe?g|png|webp|gif)$ media.php?type=$1&key=$2 [L,QSA,NC]
 
   # Allow studio/ to resolve to studio/index.html
   RewriteRule ^studio/?$ studio/index.html [L]
