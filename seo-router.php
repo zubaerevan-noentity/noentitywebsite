@@ -477,11 +477,46 @@ if (preg_match('#^/stories/([^/]+)$#', $cleanPath, $m)) {
         $html
     );
 
-    // Full essay body paragraphs
+    // Full essay body paragraphs & markdown ## / ### headings
     $bodyHtml = '';
-    foreach (array_values($paragraphs) as $idx => $para) {
-        $cls = $idx === 0 ? ' class="editorial-dropcap"' : '';
-        $bodyHtml .= '<p' . $cls . '>' . ne_esc((string)$para) . '</p>';
+    $hasDropcap = false;
+    $flushPara = static function (array $lines) use (&$bodyHtml, &$hasDropcap): void {
+        $text = trim(implode("\n", $lines));
+        if ($text === '') {
+            return;
+        }
+        $cls = !$hasDropcap ? ' class="editorial-dropcap"' : '';
+        $hasDropcap = true;
+        $bodyHtml .= '<p' . $cls . '>' . str_replace("\n", '<br>', ne_esc($text)) . '</p>';
+    };
+    foreach (array_values($paragraphs) as $para) {
+        $raw = (string)$para;
+        if (trim($raw) === '') {
+            continue;
+        }
+        $lines = preg_split('/\r?\n/', $raw) ?: [$raw];
+        $paraBuf = [];
+        foreach ($lines as $line) {
+            $trimmed = trim($line);
+            if (preg_match('/^###(?!#)\s*(.+)$/', $trimmed, $hm)) {
+                $flushPara($paraBuf);
+                $paraBuf = [];
+                $heading = trim((string)preg_replace('/\s*#+\s*$/', '', $hm[1]));
+                if ($heading !== '') {
+                    $bodyHtml .= '<h3 class="font-display text-xl sm:text-2xl font-normal text-primary leading-snug tracking-tight pt-3">' . ne_esc($heading) . '</h3>';
+                }
+            } elseif (preg_match('/^##(?!#)\s*(.+)$/', $trimmed, $hm)) {
+                $flushPara($paraBuf);
+                $paraBuf = [];
+                $heading = trim((string)preg_replace('/\s*#+\s*$/', '', $hm[1]));
+                if ($heading !== '') {
+                    $bodyHtml .= '<h2 class="font-display text-2xl sm:text-3xl font-normal text-primary leading-snug tracking-tight pt-5 pb-1">' . ne_esc($heading) . '</h2>';
+                }
+            } else {
+                $paraBuf[] = $line;
+            }
+        }
+        $flushPara($paraBuf);
     }
     $html = ne_replace_cb(
         '/<div id="art-body"([^>]*)><\/div>/',
@@ -519,9 +554,9 @@ if (preg_match('#^/stories/([^/]+)$#', $cleanPath, $m)) {
             $sourcesHtml = '<div class="text-[10px] uppercase tracking-[0.2em] text-gold mb-1">Sources</div>';
             foreach ($validSources as $vs) {
                 if ($vs['url'] !== '') {
-                    $sourcesHtml .= '<div>• <a href="' . ne_esc($vs['url']) . '" target="_blank" rel="noopener noreferrer" class="text-gold hover:underline">' . ne_esc($vs['label']) . ' ↗</a></div>';
+                    $sourcesHtml .= '<div class="min-w-0 break-words [overflow-wrap:anywhere]">• <a href="' . ne_esc($vs['url']) . '" target="_blank" rel="noopener noreferrer" class="text-gold hover:underline break-words [overflow-wrap:anywhere]">' . ne_esc($vs['label']) . ' ↗</a></div>';
                 } else {
-                    $sourcesHtml .= '<div>• ' . ne_esc($vs['label']) . '</div>';
+                    $sourcesHtml .= '<div class="min-w-0 break-words [overflow-wrap:anywhere]">• ' . ne_esc($vs['label']) . '</div>';
                 }
             }
             $html = ne_replace_cb(
