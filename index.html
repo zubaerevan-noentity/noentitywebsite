@@ -163,21 +163,29 @@
     .editorial-dropcap::first-letter {
       font-family: 'Cormorant Garamond', Georgia, serif;
       float: left;
-      font-size: 3.5rem;
-      line-height: 0.8;
-      padding-top: 5px;
-      padding-right: 12px;
-      padding-bottom: 2px;
+      font-size: 3.15rem;
+      line-height: 0.78;
+      padding-top: 4px;
+      padding-right: 4px;
+      padding-bottom: 0;
+      margin-bottom: -2px;
       color: var(--accent-gold);
       font-weight: 500;
     }
     @media (min-width: 640px) {
       .editorial-dropcap::first-letter {
-        font-size: 4.5rem;
-        line-height: 0.78;
-        padding-top: 6px;
-        padding-right: 14px;
+        font-size: 3.85rem;
+        line-height: 0.76;
+        padding-top: 5px;
+        padding-right: 5px;
+        padding-bottom: 0;
+        margin-bottom: -2px;
       }
+    }
+
+    #art-body > h2:first-child,
+    #art-body > h3:first-child {
+      padding-top: 0;
     }
 
     .editorial-dropcap::after {
@@ -624,7 +632,7 @@
             <img id="art-image" src="" alt="" class="w-full h-full object-cover" />
           </div>
 
-          <div id="art-body" class="space-y-7 text-base sm:text-[18px] leading-[1.9] text-primary/90 font-light"></div>
+          <div id="art-body" class="!mt-6 sm:!mt-7 space-y-7 text-base sm:text-[18px] leading-[1.9] text-primary/90 font-light"></div>
 
           <!-- Quiet Research Context Box -->
           <div id="art-research-box" class="hidden min-w-0 overflow-hidden p-6 sm:p-7 rounded-2xl bg-surface/65 border border-hairline space-y-3">
